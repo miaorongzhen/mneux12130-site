@@ -1,8 +1,21 @@
 import { Game } from './game.js';
 import { render } from './render.js';
 
-const game = new Game({ storage: window.localStorage });
 const app = document.querySelector('#app');
+
+function availableStorage() {
+  try {
+    const storage = window.localStorage;
+    const probe = '__fan_gu_storage_probe__';
+    storage.setItem(probe, '1');
+    storage.removeItem(probe);
+    return storage;
+  } catch {
+    return null;
+  }
+}
+
+const game = new Game({ storage: availableStorage() });
 
 function update() {
   app.innerHTML = render(game.state);
