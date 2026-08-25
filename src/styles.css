@@ -1,0 +1,148 @@
+:root {
+  color-scheme: dark;
+  --ink: #edf1e5;
+  --muted: #aeb9ad;
+  --faint: #6f7e76;
+  --paper: #18231f;
+  --paper-deep: #0f1715;
+  --line: rgba(218, 204, 159, .18);
+  --gold: #d6b36e;
+  --jade: #7fcba0;
+  --jade-deep: #356a53;
+  --danger: #e77c75;
+  --blood: #9a3138;
+  --sky: #a9d6e8;
+  --radius: 8px;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; background: #0b1110; }
+body { min-width: 320px; margin: 0; background: #0b1110; color: var(--ink); }
+button { font: inherit; }
+button:not(:disabled) { cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
+
+.game-shell { width: min(1460px, calc(100% - 32px)); min-height: 100vh; margin: 0 auto; padding-bottom: 38px; }
+.topbar { min-height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 22px; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; }
+.brand[aria-disabled="true"] { pointer-events: none; }
+.brand-seal { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid rgba(214, 179, 110, .58); color: var(--gold); background: #151d19; box-shadow: inset 0 0 0 4px rgba(214, 179, 110, .06); font-size: 20px; font-weight: 700; }
+.brand strong, .brand small { display: block; }
+.brand strong { font-size: 23px; letter-spacing: .08em; }
+.brand small { margin-top: 2px; color: var(--faint); font-family: "Microsoft YaHei", sans-serif; font-size: 11px; letter-spacing: .04em; }
+.top-resources { display: flex; gap: 18px; color: var(--muted); font-family: "Microsoft YaHei", sans-serif; font-size: 13px; }
+.top-resources b { margin-left: 5px; color: var(--gold); font-size: 18px; }
+
+.courtyard-hero, .run-hero, .decision-scene { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); isolation: isolate; }
+.courtyard-hero { min-height: 450px; display: flex; align-items: end; padding: 48px; }
+.courtyard-hero > img, .run-hero > img, .decision-scene > img { position: absolute; z-index: -2; width: 100%; height: 100%; inset: 0; object-fit: cover; }
+.hero-shade { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgba(8, 14, 13, .93) 0%, rgba(8, 14, 13, .67) 47%, rgba(8, 14, 13, .08) 100%); }
+.hero-copy { position: relative; width: min(590px, 100%); padding: 18px 0; }
+.eyebrow { margin: 0 0 9px; color: var(--gold); font-family: "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+h1, h2, h3, p { margin-top: 0; }
+.hero-copy h1, .run-hero h1, .decision-copy h1, .outcome-scene h1 { margin-bottom: 15px; font-size: clamp(34px, 4.2vw, 59px); font-weight: 700; letter-spacing: .04em; line-height: 1.13; }
+.hero-copy h1 span { display: inline; }
+.hero-copy > p:not(.eyebrow) { max-width: 520px; margin-bottom: 25px; color: #c3cec1; font-family: "Microsoft YaHei", sans-serif; font-size: 14px; line-height: 1.9; }
+.primary-command { display: inline-flex; align-items: stretch; padding: 0; overflow: hidden; border: 1px solid rgba(151, 218, 175, .75); color: #e1f6e7; background: #285843; text-align: left; }
+.primary-command span { padding: 13px 19px; font-size: 17px; font-weight: 700; letter-spacing: .08em; }
+.primary-command i { display: grid; place-items: center; padding: 0 13px; border-left: 1px solid rgba(255, 255, 255, .17); color: #b7dcc3; font-family: "Microsoft YaHei", sans-serif; font-size: 11px; font-style: normal; }
+.primary-command:hover { background: #347154; transform: translateY(-1px); }
+.hero-locations { position: absolute; right: 6%; bottom: 12%; display: grid; gap: 39px; color: #e2ca8a; font-family: "Microsoft YaHei", sans-serif; font-size: 12px; text-shadow: 0 2px 5px #000; }
+.hero-locations span:nth-child(2) { transform: translateX(-112px); }.hero-locations span:nth-child(3) { transform: translateX(118px); }
+.notice { min-height: 25px; margin: 13px 0 0; color: var(--faint); font-family: "Microsoft YaHei", sans-serif; font-size: 12px; }.notice.visible { color: #c7dbc9; }
+
+.content-grid { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 38px; padding-top: 34px; }
+.content-grid > *, .main-column, .side-column { min-width: 0; }
+.section-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 16px; }
+.section-heading h2 { margin: 0; color: #e7eadc; font-size: 26px; letter-spacing: .04em; }.section-heading > span { color: var(--faint); font-family: "Microsoft YaHei", sans-serif; font-size: 12px; }.section-heading.compact { margin-bottom: 12px; }.section-heading.compact h2 { font-size: 21px; }
+.facility-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.facility { position: relative; min-height: 262px; padding: 24px 21px 42px; overflow: hidden; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #151f1b; }.facility::before { position: absolute; width: 145px; height: 145px; right: -36px; top: -42px; border: 1px solid rgba(255,255,255,.07); border-radius: 50%; content: ""; }.facility.herbGarden::before { border-color: rgba(127, 203, 160, .18); }.facility.library::before { border-color: rgba(214, 179, 110, .18); }.facility.trainingHall::before { border-color: rgba(169, 214, 232, .16); }
+.facility-mark { position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 21px; border: 1px solid rgba(214, 179, 110, .43); color: var(--gold); background: #101714; font-size: 20px; }.facility-copy { position: relative; z-index: 1; }.facility-copy .eyebrow { margin-bottom: 4px; color: var(--faint); letter-spacing: .04em; }.facility-copy h3 { margin-bottom: 8px; font-size: 22px; }.facility-copy p { min-height: 45px; margin-bottom: 8px; color: var(--muted); font-family: "Microsoft YaHei", sans-serif; font-size: 12px; line-height: 1.75; }.facility-copy small { color: #a7cfb3; font-family: "Microsoft YaHei", sans-serif; font-size: 11px; }.icon-command { position: absolute; right: 18px; bottom: 47px; z-index: 2; display: grid; place-items: center; width: 33px; height: 33px; border: 1px solid rgba(214, 179, 110, .42); color: var(--gold); background: rgba(214, 179, 110, .08); font-size: 20px; }.icon-command:hover { color: #f5e0a7; background: rgba(214, 179, 110, .17); }.icon-command:disabled { opacity: .35; cursor: default; }.facility-cost { position: absolute; right: 0; bottom: 0; left: 0; padding: 11px 18px; border-top: 1px solid rgba(255,255,255,.06); color: var(--faint); background: rgba(0,0,0,.13); font-family: "Microsoft YaHei", sans-serif; font-size: 11px; }.facility-cost.ready { color: #abdbb9; }
+.journey-brief { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 25px; padding: 24px; border-left: 2px solid var(--gold); background: #131c18; }.journey-brief h2 { margin-bottom: 7px; font-size: 26px; }.journey-brief p:not(.eyebrow) { max-width: 500px; margin: 0; color: var(--muted); font-family: "Microsoft YaHei", sans-serif; font-size: 12px; line-height: 1.75; }.route-preview, .journey-map { display: flex; align-items: center; }.route-preview i, .journey-map > i { width: 36px; height: 1px; background: rgba(214,179,110,.35); }.route-dot, .journey-node { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid rgba(214,179,110,.38); color: var(--gold); background: #15211c; font-family: "Microsoft YaHei", sans-serif; font-size: 12px; }.route-dot.active { color: #d4f1dc; border-color: var(--jade); background: #285843; }.route-dot.boss { color: #f5aaa2; border-color: rgba(231,124,117,.58); }
+.side-column { display: grid; align-content: start; gap: 22px; }.codex-panel, .journal-panel { padding: 21px; border: 1px solid var(--line); background: #111917; }.deck-list { display: grid; gap: 3px; }.deck-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 9px; min-height: 29px; border-bottom: 1px solid rgba(255,255,255,.05); color: #c9d2c7; font-family: "Microsoft YaHei", sans-serif; font-size: 12px; }.deck-row em { color: var(--faint); font-size: 10px; font-style: normal; }.deck-mark { display: grid; place-items: center; width: 20px; height: 20px; color: #fff; background: #40585b; font-family: serif; font-size: 11px; }.deck-mark.wood { background: #3d704e; }.deck-mark.stone { background: #6e5a3b; }.deck-mark.blood { background: #8a333b; }.journal-panel ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }.journal-panel li { padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,.05); color: var(--muted); font-family: "Microsoft YaHei", sans-serif; font-size: 11px; line-height: 1.65; }.quiet-command { width: max-content; padding: 0; border: 0; color: var(--faint); background: none; font-family: "Microsoft YaHei", sans-serif; font-size: 11px; text-decoration: underline; text-underline-offset: 4px; }.quiet-command:hover { color: var(--danger); }
+
+.run-shell { width: min(1530px, calc(100% - 32px)); }.run-hero { min-height: 188px; display: flex; align-items: center; padding: 29px 34px; }.run-hero::after, .decision-scene::after { position: absolute; z-index: -1; inset: 0; content: ""; background: linear-gradient(90deg, rgba(8,14,13,.9), rgba(8,14,13,.3)); }.run-hero-copy h1 { margin-bottom: 14px; font-size: clamp(28px, 3vw, 41px); }.journey-map { gap: 0; }.journey-node { position: relative; width: 46px; height: 46px; color: var(--faint); border-color: rgba(255,255,255,.16); background: rgba(13,20,18,.82); }.journey-node span { display: block; color: inherit; font-size: 17px; }.journey-node small { position: absolute; top: 52px; white-space: nowrap; color: var(--faint); font-family: "Microsoft YaHei", sans-serif; font-size: 10px; }.journey-node.active { color: #d8f4df; border-color: var(--jade); background: #295b45; box-shadow: 0 0 0 4px rgba(127,203,160,.08); }.journey-node.complete { color: var(--gold); border-color: rgba(214,179,110,.52); }.journey-node.boss.active, .journey-node.boss.complete { color: #ffc0ba; border-color: var(--danger); background: #58272c; }.journey-map > i { width: 52px; }.abandon-button { position: absolute; top: 24px; right: 28px; padding: 7px 0; border: 0; border-bottom: 1px solid rgba(255,255,255,.28); color: #d0d8ce; background: transparent; font-family: "Microsoft YaHei", sans-serif; font-size: 11px; }.abandon-button:hover { color: #fff; }
+.combat-stage { padding-top: 24px; }.battle-world { position: relative; display: grid; grid-template-columns: 1fr 150px 1fr; align-items: end; min-height: 374px; padding: 14px 7%; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #111a18, #0e1614); }.enemy-unit, .player-unit { position: relative; z-index: 1; max-width: 340px; }.enemy-unit { justify-self: start; }.player-unit { justify-self: end; text-align: right; }.enemy-portrait, .player-portrait { position: relative; display: grid; place-items: center; width: 160px; height: 160px; overflow: hidden; border: 1px solid rgba(214,179,110,.36); background: #20322d; }.enemy-portrait { margin: 0 0 12px 16px; }.player-portrait { margin: 0 16px 12px auto; border-color: rgba(127,203,160,.4); background: #1f3830; }.enemy-portrait span, .player-portrait span { position: relative; z-index: 1; color: #f0d59c; font-size: 55px; }.player-portrait span { color: #d5f4dd; font-size: 38px; }.enemy-portrait i, .player-portrait i { position: absolute; width: 120px; height: 120px; border: 1px solid rgba(255,255,255,.14); transform: rotate(45deg); }.enemy-portrait b, .player-portrait b { position: absolute; bottom: -42px; width: 155px; height: 130px; border-radius: 50% 50% 0 0; background: #6c4840; }.enemy-portrait.stoneWarden b { background: #6d7465; }.enemy-portrait.redMoonApe b { background: #8f3d3b; }.player-portrait b { background: #386e58; }.enemy-intent { position: absolute; left: 185px; top: 13px; min-width: 112px; padding: 8px; border-left: 2px solid var(--danger); color: #f5c3bd; background: rgba(53,25,27,.66); font-family: "Microsoft YaHei", sans-serif; text-align: left; }.enemy-intent small, .enemy-intent strong { display: block; }.enemy-intent small { color: #b59a96; font-size: 10px; }.enemy-intent strong { margin-top: 2px; font-size: 12px; }.unit-name p { margin: 0 0 3px; color: var(--faint); font-family: "Microsoft YaHei", sans-serif; font-size: 10px; }.unit-name h2 { margin: 0 0 10px; font-size: 24px; letter-spacing: .05em; }.meter { width: min(300px, 100%); }.player-unit .meter { margin-left: auto; }.meter-label { display: flex; justify-content: space-between; margin-bottom: 5px; color: var(--muted); font-family: "Microsoft YaHei", sans-serif; font-size: 10px; }.meter-label strong { color: var(--ink); font-size: 11px; }.meter-track { height: 8px; overflow: hidden; background: rgba(0,0,0,.4); }.meter-track i { display: block; height: 100%; background: #83c89b; }.meter.enemy .meter-track i { background: #d26b63; }.unit-status { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }.player-unit .unit-status { justify-content: flex-end; }.unit-status span { padding: 3px 7px; border: 1px solid rgba(255,255,255,.11); color: #b5c1b7; background: rgba(0,0,0,.17); font-family: "Microsoft YaHei", sans-serif; font-size: 10px; }.unit-status .danger { color: #ffb8b0; border-color: rgba(231,124,117,.4); }.unit-status .focus { color: #f0d69f; border-color: rgba(214,179,110,.4); }.unit-status .muted { color: var(--faint); }.battle-thread { display: grid; place-items: center; align-self: center; gap: 13px; color: var(--faint); font-family: "Microsoft YaHei", sans-serif; text-align: center; }.battle-thread i { width: 1px; height: 75px; background: linear-gradient(var(--gold), transparent); }.battle-thread b { color: var(--gold); font-size: 12px; writing-mode: vertical-rl; letter-spacing: .2em; }
+.hand-zone { padding: 19px 30px 28px; background: #0e1513; }.hand-heading { display: flex; align-items: end; justify-content: space-between; gap: 15px; margin: 0 auto 12px; max-width: 1180px; }.hand-heading h2 { margin: 0; font-size: 21px; }.end-turn { min-width: 126px; padding: 10px 13px; border: 1px solid rgba(214,179,110,.42); color: #f1dbab; background: #1c2923; font-weight: 700; }.end-turn small { display: block; margin-top: 3px; color: var(--faint); font-family: "Microsoft YaHei", sans-serif; font-size: 10px; font-weight: 400; }.end-turn:hover { background: #2b3c33; }.hand-row { display: flex; align-items: end; justify-content: center; gap: 11px; min-height: 245px; padding: 7px 0 3px; overflow-x: auto; }.spell-card { position: relative; flex: 0 0 150px; min-height: 218px; padding: 8px 10px 11px; overflow: hidden; border: 1px solid rgba(214,179,110,.36); border-radius: 3px; color: #f1eee2; background: #263834; text-align: left; transition: transform .16s ease, filter .16s ease, border-color .16s ease; }.spell-card:not(:disabled):hover { z-index: 2; border-color: #e7cd8f; transform: translateY(-13px); }.spell-card:disabled { filter: saturate(.45) brightness(.68); cursor: not-allowed; }.spell-card.sword { background: #283d42; }.spell-card.wood { background: #263c2e; }.spell-card.stone { background: #423b2c; }.spell-card.blood { background: #48282d; }.spell-top { display: flex; justify-content: space-between; font-family: "Microsoft YaHei", sans-serif; }.spell-school { color: rgba(255,255,255,.72); font-size: 10px; }.spell-cost { display: grid; place-items: center; width: 23px; height: 23px; border: 1px solid rgba(255,255,255,.38); color: #fff7da; background: rgba(0,0,0,.26); font-size: 14px; font-weight: 700; }.spell-illustration { position: relative; display: grid; place-items: center; height: 90px; margin: 5px 0 4px; overflow: hidden; border-top: 1px solid rgba(255,255,255,.2); border-bottom: 1px solid rgba(255,255,255,.2); }.spell-illustration b { position: relative; z-index: 1; color: rgba(255,255,255,.89); font-size: 50px; font-weight: 400; }.spell-illustration i { position: absolute; width: 88px; height: 88px; border: 1px solid rgba(255,255,255,.24); transform: rotate(45deg); }.spell-name { display: block; margin: 7px 0 5px; color: #ffe9b6; font-size: 16px; letter-spacing: .04em; }.spell-text { display: block; color: rgba(241,241,230,.73); font-family: "Microsoft YaHei", sans-serif; font-size: 10px; line-height: 1.55; }.battle-log { max-width: 1180px; margin: 8px auto 0; padding-top: 11px; border-top: 1px solid rgba(255,255,255,.06); }.battle-log .eyebrow { display: inline; margin-right: 12px; }.battle-log ul { display: inline; padding: 0; list-style: none; }.battle-log li { display: inline; margin-right: 14px; color: var(--faint); font-family: "Microsoft YaHei", sans-serif; font-size: 10px; }.battle-log li.good, .battle-log li.wood, .battle-log li.sword { color: #b8dfc1; }.battle-log li.danger, .battle-log li.blood { color: #f0aaa4; }.battle-log li.stone { color: #ddc98f; }.battle-log li.rare { color: #f3d897; }
+
+.decision-scene { display: grid; min-height: calc(100vh - 82px); align-content: center; padding: 55px max(5%, 60px); }.decision-copy { max-width: 650px; margin-bottom: 38px; }.decision-copy p:not(.eyebrow) { max-width: 550px; color: #c3cdc0; font-family: "Microsoft YaHei", sans-serif; font-size: 14px; line-height: 1.8; }.reward-row { display: flex; flex-wrap: wrap; gap: 15px; }.reward-row .spell-card { flex-basis: 175px; min-height: 250px; }.reward-row .spell-card:hover { transform: translateY(-10px); }.route-choice-row { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 12px; }.route-choice { min-height: 183px; padding: 19px; border: 1px solid rgba(214,179,110,.35); color: var(--ink); background: rgba(18,29,25,.85); text-align: left; }.route-choice > span { display: grid; place-items: center; width: 39px; height: 39px; margin-bottom: 18px; border: 1px solid rgba(214,179,110,.42); color: var(--gold); font-size: 17px; }.route-choice strong, .route-choice small { display: block; }.route-choice strong { margin-bottom: 7px; font-size: 20px; }.route-choice small { color: var(--muted); font-family: "Microsoft YaHei", sans-serif; font-size: 11px; line-height: 1.65; }.route-choice:hover { border-color: var(--jade); background: #1c3028; }.route-choice.elite:hover { border-color: var(--danger); background: #382225; }
+.event-scene { display: grid; grid-template-columns: 160px minmax(0, 600px); gap: 20px 40px; align-content: center; min-height: calc(100vh - 82px); padding: 6%; background: #111a17; }.event-lamp { position: relative; display: grid; place-items: center; width: 130px; height: 180px; border: 1px solid rgba(214,179,110,.34); background: #1a2520; }.event-lamp i { position: absolute; width: 1px; height: 100%; background: rgba(214,179,110,.46); }.event-lamp b { position: relative; z-index: 1; display: grid; place-items: center; width: 61px; height: 61px; border: 1px solid rgba(241,205,124,.6); color: #f6db8f; background: #715229; box-shadow: 0 0 38px rgba(231,171,81,.36); font-size: 26px; }.event-copy h1 { font-size: clamp(25px, 3.2vw, 42px); line-height: 1.5; }.event-choices { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 830px; }.event-choice { min-height: 130px; padding: 19px; border: 1px solid var(--line); color: var(--ink); background: #17221e; text-align: left; }.event-choice strong, .event-choice span { display: block; }.event-choice strong { margin-bottom: 8px; color: #f2db9d; font-size: 18px; }.event-choice span { color: var(--muted); font-family: "Microsoft YaHei", sans-serif; font-size: 11px; line-height: 1.6; }.event-choice:hover { border-color: var(--jade); background: #20352b; }.event-choice.blood:hover { border-color: var(--danger); background: #41262c; }
+.outcome-scene { display: grid; justify-items: start; align-content: center; min-height: calc(100vh - 82px); padding: 8%; background: linear-gradient(135deg, #14231d, #0d1311); }.outcome-scene.complete { background: linear-gradient(135deg, #1d3428, #101713); }.outcome-scene.defeat { background: linear-gradient(135deg, #301d22, #111313); }.outcome-scene > p:not(.eyebrow) { max-width: 650px; color: var(--muted); font-family: "Microsoft YaHei", sans-serif; font-size: 14px; line-height: 1.85; }.outcome-loot { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 22px; }.outcome-loot span { min-width: 112px; padding: 13px; border: 1px solid rgba(214,179,110,.3); color: var(--muted); background: rgba(0,0,0,.16); font-family: "Microsoft YaHei", sans-serif; font-size: 11px; }.outcome-loot b { display: block; margin-bottom: 5px; color: var(--gold); font-family: serif; font-size: 29px; }.danger-command { border-color: rgba(231,124,117,.58); background: #622b31; }.danger-command:hover { background: #82363d; }
+
+@media (max-width: 980px) {
+  .content-grid { grid-template-columns: 1fr; }.side-column { grid-template-columns: 1fr 1fr; }.quiet-command { grid-column: 1 / -1; }.facility-grid { grid-template-columns: repeat(3, minmax(180px, 1fr)); overflow-x: auto; }.battle-world { grid-template-columns: 1fr 74px 1fr; padding: 14px 3%; }.enemy-intent { left: 126px; }.enemy-portrait, .player-portrait { width: 120px; height: 120px; }.enemy-portrait b, .player-portrait b { width: 120px; }.enemy-portrait span { font-size: 44px; }.route-choice-row { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 680px) {
+  .game-shell, .run-shell { width: min(100% - 20px, 1530px); }.topbar { min-height: 69px; }.brand strong { font-size: 19px; }.top-resources { gap: 11px; font-size: 11px; }.top-resources b { font-size: 15px; }.courtyard-hero { min-height: 515px; padding: 28px 22px; }.hero-shade { background: linear-gradient(0deg, rgba(8,14,13,.96), rgba(8,14,13,.2) 100%); }.hero-copy { padding-bottom: 20px; }.hero-copy h1, .run-hero h1, .decision-copy h1, .outcome-scene h1 { font-size: 35px; }.hero-copy h1 span { display: block; }.hero-locations { display: none; }.content-grid { gap: 22px; padding-top: 25px; }.section-heading { align-items: start; flex-direction: column; gap: 4px; }.side-column { grid-template-columns: 1fr; }.facility-grid { grid-template-columns: 1fr; overflow: visible; }.journey-brief { align-items: start; flex-direction: column; }.run-hero { min-height: 205px; padding: 26px 17px; }.abandon-button { top: 15px; right: 14px; }.journey-map > i { width: 28px; }.battle-world { grid-template-columns: 1fr 1fr; gap: 12px; min-height: 332px; padding: 26px 10px 14px; }.battle-thread { display: none; }.enemy-intent { left: 4px; top: -8px; }.enemy-portrait, .player-portrait { width: 112px; height: 112px; margin: 0 0 11px; }.player-portrait { margin-left: auto; }.enemy-portrait b, .player-portrait b { width: 112px; }.unit-name h2 { font-size: 19px; }.hand-zone { padding: 18px 10px 21px; }.hand-row { justify-content: flex-start; min-height: 224px; }.spell-card { flex-basis: 142px; min-height: 208px; }.battle-log { display: none; }.decision-scene { min-height: calc(100vh - 69px); padding: 32px 17px; }.reward-row { flex-wrap: nowrap; overflow-x: auto; padding: 7px 0 16px; }.reward-row .spell-card { flex-basis: 164px; }.route-choice-row, .event-choices { grid-template-columns: 1fr; }.route-choice { min-height: 125px; }.route-choice > span { float: left; margin: 0 13px 35px 0; }.event-scene { grid-template-columns: 1fr; padding: 28px 18px; }.event-lamp { width: 90px; height: 110px; }.event-copy h1 { font-size: 25px; }.outcome-scene { padding: 34px 20px; }.outcome-loot span { min-width: 94px; }
+}
+
+/* Keep combat decisions, intent, and the full opening hand in one desktop frame. */
+.run-shell .topbar { min-height: 62px; }
+.run-hero { min-height: 138px; padding: 19px 34px; }
+.run-hero-copy h1 { margin-bottom: 10px; font-size: clamp(27px, 3vw, 37px); }
+.journey-node { width: 39px; height: 39px; }
+.journey-node span { font-size: 15px; }
+.journey-node small { top: 45px; font-size: 9px; }
+.journey-map > i { width: 42px; }
+.abandon-button { top: 17px; }
+.combat-stage { padding-top: 16px; }
+.battle-world { grid-template-columns: 1fr 120px 1fr; min-height: 248px; padding: 10px 8%; }
+.enemy-unit, .player-unit { max-width: 300px; }
+.enemy-portrait, .player-portrait { width: 118px; height: 118px; }
+.enemy-portrait { margin: 0 0 8px 13px; }
+.player-portrait { margin: 0 13px 8px auto; }
+.enemy-portrait span { font-size: 46px; }
+.player-portrait span { font-size: 32px; }
+.enemy-portrait i, .player-portrait i { width: 90px; height: 90px; }
+.enemy-portrait b, .player-portrait b { bottom: -38px; width: 120px; height: 105px; }
+.enemy-intent { left: 142px; top: 9px; min-width: 105px; padding: 7px; }
+.enemy-intent small { font-size: 9px; }
+.enemy-intent strong { font-size: 11px; }
+.unit-name p { font-size: 9px; }
+.unit-name h2 { margin-bottom: 7px; font-size: 21px; }
+.meter { width: min(270px, 100%); }
+.meter-label { margin-bottom: 4px; font-size: 9px; }
+.meter-label strong { font-size: 10px; }
+.meter-track { height: 7px; }
+.unit-status { gap: 4px; margin-top: 7px; }
+.unit-status span { padding: 3px 6px; font-size: 9px; }
+.battle-thread { gap: 10px; }
+.battle-thread i { height: 52px; }
+.battle-thread b { font-size: 10px; letter-spacing: .17em; }
+.hand-zone { padding: 12px 30px 15px; }
+.hand-heading { max-width: 1050px; margin-bottom: 7px; }
+.hand-heading h2 { font-size: 19px; }
+.end-turn { min-width: 119px; padding: 8px 11px; }
+.end-turn small { font-size: 9px; }
+.hand-row { gap: 9px; min-height: 203px; padding: 4px 0 1px; }
+.spell-card { flex-basis: 142px; min-height: 196px; padding: 7px 9px 8px; }
+.spell-card:not(:disabled):hover { transform: translateY(-10px); }
+.spell-school { font-size: 9px; }
+.spell-cost { width: 21px; height: 21px; font-size: 13px; }
+.spell-illustration { height: 74px; margin: 4px 0 3px; }
+.spell-illustration b { font-size: 43px; }
+.spell-illustration i { width: 74px; height: 74px; }
+.spell-name { margin: 5px 0 4px; font-size: 15px; }
+.spell-text { font-size: 9px; line-height: 1.45; }
+.battle-log { max-width: 1050px; margin-top: 6px; padding-top: 7px; }
+.battle-log li { font-size: 9px; }
+
+@media (max-width: 680px) {
+  .run-shell .topbar { min-height: 58px; }
+  .run-hero { min-height: 118px; padding: 18px 13px; }
+  .run-hero-copy h1 { margin-bottom: 7px; font-size: 29px; }
+  .abandon-button { top: 12px; right: 11px; }
+  .journey-map > i { width: 24px; }
+  .journey-node { width: 34px; height: 34px; }
+  .journey-node small { top: 39px; }
+  .battle-world { min-height: 258px; padding: 20px 10px 11px; }
+  .enemy-portrait, .player-portrait { width: 96px; height: 96px; margin-bottom: 7px; }
+  .enemy-portrait b, .player-portrait b { width: 96px; height: 86px; }
+  .enemy-portrait span { font-size: 39px; }
+  .player-portrait span { font-size: 28px; }
+  .enemy-intent { z-index: 2; left: 3px; top: -15px; min-width: 92px; }
+  .hand-zone { padding: 11px 10px 14px; }
+  .hand-row { min-height: 202px; }
+  .spell-card { flex-basis: 138px; min-height: 195px; }
+}

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
+  <title id="title">青岚宗外山洞府</title>
+  <desc id="desc">深青山间的修仙洞府、药圃、藏经阁和演武台。</desc>
+  <rect width="1200" height="640" fill="#101917"/>
+  <path d="M0 235 140 132l96 98 118-151 134 173 118-89 147 116 141-169 146 129 120-82v483H0Z" fill="#1b302b"/>
+  <path d="M0 300 170 197l117 115 117-88 148 123 122-91 102 84 172-100 122 95v305H0Z" fill="#29453a"/>
+  <path d="M0 369c147-48 265-28 417 10 174 43 310 20 446-40 111-48 240-57 337-33v334H0Z" fill="#182824"/>
+  <path d="M105 445h228l56 109H61Z" fill="#31493a"/>
+  <path d="M126 446h181l-16-68H150Z" fill="#755d42"/>
+  <path d="m136 379 104-64 89 64Z" fill="#2b3430"/>
+  <path d="M161 447h41v70h-41zM237 447h41v70h-41z" fill="#c79c5a" opacity=".78"/>
+  <path d="M527 471h272l50 104H478Z" fill="#243a31"/>
+  <path d="M558 468h213l-20-102H579Z" fill="#6f5540"/>
+  <path d="m564 367 125-96 76 96Z" fill="#202925"/>
+  <path d="M604 474h72v78h-72zM699 474h72v78h-72z" fill="#b98e50" opacity=".8"/>
+  <path d="M942 457h137l41 99H900Z" fill="#273e34"/>
+  <path d="M956 454h111l-14-51h-81Z" fill="#755d42"/>
+  <path d="m961 404 53-48 43 48Z" fill="#252d29"/>
+  <circle cx="1012" cy="489" r="39" fill="none" stroke="#7ec59a" stroke-width="4" opacity=".85"/>
+  <circle cx="1012" cy="489" r="20" fill="none" stroke="#d7b66f" stroke-width="3" opacity=".9"/>
+  <path d="M389 489c29-83 49-99 76-143M420 514c38-64 74-99 101-128M846 519c22-73 52-111 87-154M109 523c30-62 48-104 89-148" stroke="#7eb28c" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#9bd5a6">
+    <circle cx="451" cy="365" r="12"/><circle cx="459" cy="390" r="13"/><circle cx="431" cy="405" r="10"/>
+    <circle cx="918" cy="396" r="13"/><circle cx="896" cy="422" r="12"/><circle cx="925" cy="436" r="10"/>
+  </g>
+  <path d="M0 548c213-40 384-31 580 13 179 40 399 28 620-10v89H0Z" fill="#0d1312" opacity=".72"/>
+  <g fill="#d7b66f" opacity=".74"><circle cx="198" cy="366" r="4"/><circle cx="676" cy="315" r="4"/><circle cx="752" cy="351" r="3"/><circle cx="1023" cy="347" r="3"/></g>
+</svg>

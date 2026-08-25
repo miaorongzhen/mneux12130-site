@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
+  <title id="title">黑风岭历练</title>
+  <desc id="desc">月下山岭、古碑和通向首领巢穴的山道。</desc>
+  <rect width="1200" height="640" fill="#0d1417"/>
+  <circle cx="888" cy="126" r="66" fill="#d2ddcf" opacity=".82"/>
+  <circle cx="860" cy="113" r="67" fill="#0d1417"/>
+  <path d="M0 284 131 178l129 125 136-189 135 166 107-88 136 145 145-207 141 174 125-89v425H0Z" fill="#1c2c2d"/>
+  <path d="M0 359 175 254l139 127 127-109 140 102 111-63 142 129 152-137 134 101v236H0Z" fill="#263d39"/>
+  <path d="M517 640c-11-156 52-219 154-293 66-47 100-117 119-194 29 123 55 181 138 246 86 67 111 132 105 241Z" fill="#3a4e43"/>
+  <path d="M642 640c22-128 67-174 132-224 60-45 78-103 84-164 22 97 52 151 100 195 62 57 91 117 92 193Z" fill="#b58c55" opacity=".55"/>
+  <path d="M701 503h102l27 137H674Z" fill="#262d2a"/>
+  <path d="M714 502 749 354h37l23 148Z" fill="#4c5c50"/>
+  <path d="M733 377h68" stroke="#c6b07a" stroke-width="5" opacity=".72"/>
+  <path d="M748 408h47M743 439h57M731 473h76" stroke="#8db99b" stroke-width="4" opacity=".6"/>
+  <path d="M109 518c34-99 96-175 189-227M211 545c67-100 145-163 247-213M1034 538c-32-100-72-165-147-220M1153 551c-51-77-96-127-169-163" stroke="#182c29" stroke-width="23" stroke-linecap="round"/>
+  <g fill="#9ec58f" opacity=".8"><circle cx="204" cy="267" r="14"/><circle cx="264" cy="301" r="12"/><circle cx="1036" cy="306" r="15"/><circle cx="972" cy="344" r="12"/></g>
+  <g fill="#d7b66f" opacity=".7"><circle cx="470" cy="245" r="3"/><circle cx="505" cy="285" r="4"/><circle cx="1023" cy="193" r="4"/><circle cx="939" cy="263" r="3"/></g>
+  <rect y="554" width="1200" height="86" fill="#08100f" opacity=".62"/>
+</svg>

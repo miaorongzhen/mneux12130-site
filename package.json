@@ -1,5 +1,7 @@
 {
+  "type": "module",
   "scripts": {
+    "start": "node scripts/serve.mjs",
     "smoke": "node scripts/smoke-test.mjs"
   }
 }
