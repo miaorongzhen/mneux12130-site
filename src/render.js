@@ -1,245 +1,190 @@
-import { CARD_DEFS, ENEMIES, EVENT, FACILITY_DEFS, NODE_META, SCHOOL_META } from './data.js';
+import {
+  BUILDINGS, CARD_DEFS, CULTIVATION_STYLES, DAO_STAGES, ENEMIES, EXPEDITIONS,
+  LIBRARY_CARDS, LIBRARY_TECHNIQUES, SCHOOL_META, TECHNIQUE_DEFS, TRIAL_EVENTS
+} from './data.js';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+  '&': '&#38;', '<': '&#60;', '>': '&#62;', "'": '&#39;', '"': '&#34;'
 }[char]));
 
-const facilityLevel = (level) => `第 ${level} 阶`;
-const meter = (label, value, max, tone) => `
-  <div class="meter ${tone}">
-    <div class="meter-label"><span>${label}</span><strong>${value}/${max}</strong></div>
-    <div class="meter-track"><i style="width:${Math.max(0, Math.min(100, Math.round((value / max) * 100)))}%"></i></div>
-  </div>`;
+const stageFor = (profile) => [...DAO_STAGES].reverse().find((stage) => profile.daoPoints >= stage.threshold) || DAO_STAGES[0];
+const cardDef = (card) => {
+  const base = CARD_DEFS[card.cardId];
+  if (!base || !card.level) return base;
+  return { ...base, ...base.upgrade, effects: base.upgrade.effects };
+};
+const eventFor = (run) => {
+  const expedition = EXPEDITIONS.find((entry) => entry.id === run.expedition.id) || EXPEDITIONS[0];
+  const eventOrder = run.expedition.eventOrder?.length ? run.expedition.eventOrder : expedition.eventIds;
+  return TRIAL_EVENTS[eventOrder[run.expedition.eventIndex]];
+};
 
-function cardMarkup(cardId, instanceId, enabled = true, action = 'play-card') {
-  const card = CARD_DEFS[cardId];
-  const school = SCHOOL_META[card.school];
-  return `
-    <button class="spell-card ${school.className}" data-action="${action}" data-instance-id="${escapeHtml(instanceId)}" ${enabled ? '' : 'disabled'}>
-      <span class="spell-top"><span class="spell-school">${school.name}</span><span class="spell-cost">${card.cost}</span></span>
-      <span class="spell-illustration"><b>${card.mark}</b><i></i></span>
-      <span class="spell-name">${card.name}</span>
-      <span class="spell-text">${card.text}</span>
-    </button>`;
+function button(action, label, attrs = '', className = 'text-button') {
+  return `<button class="${className}" data-action="${action}" ${attrs}>${label}</button>`;
 }
 
-function deckCardMarkup(cardId) {
-  const card = CARD_DEFS[cardId];
-  const school = SCHOOL_META[card.school];
-  return `<div class="deck-row"><span class="deck-mark ${school.className}">${card.mark}</span><span>${card.name}</span><em>${school.label}</em></div>`;
+function topbar(profile, run, view, state) {
+  const stage = stageFor(profile);
+  const title = run ? `第 ${run.lifeNumber} 世 · ${run.realm}` : `道基 · ${stage.name}`;
+  const resources = run
+    ? `<span>灵石 <b>${run.spirit}</b></span><span>${run.styleName} <b>${run.deck.length}</b> 页</span>`
+    : `<span>道基点 <b>${profile.daoPoints}</b></span>`;
+  const canSect = Boolean(run && run.activity !== 'lifeResult');
+  const canExpedition = Boolean(run && run.activity !== 'lifeResult' && (run.expedition.started || run.expedition.completed));
+  return `<header class="topbar"><div class="brand"><span class="brand-seal">问</span><span><strong>凡骨问道</strong><small>${title}</small></span></div><nav class="main-nav-group" aria-label="当前区域">${canSect ? button('go-sect', '宗门', '', `main-nav ${view === 'sect' || BUILDINGS.some((building) => building.id === view) ? 'active' : ''}`) : ''}${canExpedition ? button('go-expedition', '历练', '', `main-nav ${view === 'expedition' || view === 'event' || view === 'combat' ? 'active' : ''}`) : ''}</nav><div class="top-resources">${resources}</div></header>`;
 }
 
-function header(profile, run = null) {
-  const recordText = run ? `第 ${run.stage + 1} 段历练` : `历练 ${profile.records.clears} 次圆满`;
-  return `
-    <header class="topbar">
-      <a class="brand" href="#" data-action="abandon-run" ${run ? '' : 'aria-disabled="true"'}>
-        <span class="brand-seal">问</span>
-        <span><strong>凡骨问道</strong><small>${recordText}</small></span>
-      </a>
-      <div class="top-resources"><span>灵材 <b>${profile.materials}</b></span><span>门贡 <b>${profile.merit}</b></span></div>
-    </header>`;
+function notice(state) {
+  return `<p class="notice ${state.notice ? 'visible' : ''}">${escapeHtml(state.notice || '')}</p>`;
 }
 
-function facilityMarkup(profile, id) {
-  const def = FACILITY_DEFS[id];
-  const level = profile.facilities[id];
-  const cost = def.costs[level];
-  const ready = cost && profile.materials >= cost.materials && profile.merit >= cost.merit;
-  const detail = cost ? `修缮：灵材 ${cost.materials} · 门贡 ${cost.merit}` : '已达当前极限';
-  return `
-    <article class="facility ${id}">
-      <div class="facility-mark">${def.mark}</div>
-      <div class="facility-copy"><div class="eyebrow">${facilityLevel(level)}</div><h3>${def.name}</h3><p>${def.desc}</p><small>${def.effect}</small></div>
-      <button class="icon-command" data-action="upgrade-facility" data-id="${id}" title="修缮${def.name}" ${cost ? '' : 'disabled'} aria-label="修缮${def.name}">+</button>
-      <footer class="facility-cost ${ready ? 'ready' : ''}">${detail}</footer>
-    </article>`;
+function daoPanel(profile, compact = false) {
+  const stage = stageFor(profile);
+  const next = DAO_STAGES.find((entry) => entry.threshold > profile.daoPoints);
+  return `<section class="dao-panel ${compact ? 'compact-panel' : ''}"><div class="panel-heading"><div><p class="eyebrow">道基档案</p><h2>${stage.name}</h2></div><span>${profile.daoPoints}${next ? ` / ${next.threshold}` : ' · 圆满'}</span></div><div class="dao-summary"><span class="dao-seal">道</span><div><strong>${stage.desc}</strong><p>${stage.bonus}</p></div></div><ol class="dao-steps">${DAO_STAGES.map((entry) => `<li class="${profile.daoPoints >= entry.threshold ? 'reached' : ''}"><b>${entry.name}</b><small>${entry.threshold}</small></li>`).join('')}</ol></section>`;
 }
 
-function hubView(state) {
-  const { profile, notice } = state;
-  const deckPreview = profile.deck.slice(0, 8).map(deckCardMarkup).join('');
-  const journal = profile.journal.slice(0, 5).map((entry) => `<li>${escapeHtml(entry)}</li>`).join('');
-  return `
-    <div class="game-shell hub-shell">
-      ${header(profile)}
-      <section class="courtyard-hero">
-        <img src="assets/scenes/courtyard.svg" alt="青岚宗外山洞府，药圃、藏经阁和演武台坐落在山间。">
-        <div class="hero-shade"></div>
-        <div class="hero-copy">
-          <p class="eyebrow">青岚宗 · 外山洞府</p>
-          <h1><span>雾未散尽，</span><span>正好问道。</span></h1>
-          <p>修缮你的洞府，带着术法走入黑风岭。每一次选择，都让下次出山有些不同。</p>
-          <button class="primary-command" data-action="start-run"><span>出山历练</span><i>黑风岭三节点</i></button>
-        </div>
-        <div class="hero-locations" aria-hidden="true"><span>药圃</span><span>藏经阁</span><span>演武台</span></div>
-      </section>
-      <p class="notice ${notice ? 'visible' : ''}">${escapeHtml(notice || '洞府里一切安静。')}</p>
-      <section class="content-grid">
-        <section class="main-column">
-          <div class="section-heading"><div><p class="eyebrow">长线准备</p><h2>外山洞府</h2></div><span>三处设施，三种历练倾向</span></div>
-          <div class="facility-grid">
-            ${['herbGarden', 'library', 'trainingHall'].map((id) => facilityMarkup(profile, id)).join('')}
-          </div>
-          <section class="journey-brief">
-            <div><p class="eyebrow">本次历练</p><h2>黑风岭</h2><p>古松坡遭遇妖狼，随后在静修、奇遇或残碑间择路，最后迎战赤月山魈。</p></div>
-            <div class="route-preview"><span class="route-dot active">战</span><i></i><span class="route-dot">择</span><i></i><span class="route-dot boss">魈</span></div>
-          </section>
-        </section>
-        <aside class="side-column">
-          <section class="codex-panel"><div class="section-heading compact"><div><p class="eyebrow">术法录</p><h2>${profile.deck.length} 页</h2></div><span>本命卷册</span></div><div class="deck-list">${deckPreview}</div></section>
-          <section class="journal-panel"><div class="section-heading compact"><div><p class="eyebrow">外山札记</p><h2>近事</h2></div></div><ol>${journal}</ol></section>
-          <button class="quiet-command" data-action="reset-profile">重置洞府名册</button>
-        </aside>
-      </section>
-    </div>`;
+function entryView(state) {
+  const { profile } = state;
+  return `<div class="game-shell entry-shell">${topbar(profile, null, 'entry', state)}<section class="entry-hero"><img src="assets/scenes/courtyard.svg" alt="云海中的山门。"><div class="scene-shade"></div><div class="entry-copy"><p class="eyebrow">入世前 · 道基档案</p><h1>第 ${profile.records.lives + 1} 世</h1><p>进入后才会出现宗门。本页只保留下一世的入口，以及跨世留下的道基。</p></div></section>${notice(state)}<section class="entry-gates"><button class="entry-gate enter-gate" data-action="open-life-choice"><span class="gate-mark">世</span><span><strong>进入第 ${profile.records.lives + 1} 世</strong><small>从宗门弟子开始这一世修行</small></span><i>进入</i></button><button class="entry-gate dao-gate" data-action="open-dao"><span class="gate-mark">道</span><span><strong>道基</strong><small>${stageFor(profile).name} · ${profile.daoPoints} 点跨世记录</small></span><i>查看</i></button></section><section class="entry-grid"><aside class="entry-side">${daoPanel(profile, true)}${button('reset-profile', '重置道基', '', 'quiet-command')}</aside></section></div>`;
 }
 
-function routeNode(type, active, complete) {
-  const meta = NODE_META[type];
-  return `<div class="journey-node ${active ? 'active' : ''} ${complete ? 'complete' : ''} ${type}"><span>${meta.mark}</span><small>${meta.label}</small></div>`;
+function lifeChoiceView(state) {
+  const { profile } = state;
+  return `<div class="game-shell entry-shell">${topbar(profile, null, 'life-choice', state)}<section class="choice-heading"><p class="eyebrow">进入第 ${profile.records.lives + 1} 世</p><h1>选择修法</h1><p>选择只建立这一世的起点。进入后，宗门大殿会成为你的主空间。</p></section><div class="life-paths">${Object.values(CULTIVATION_STYLES).map((style) => `<button class="life-path ${style.className}" data-action="start-life" data-style="${style.id}"><span class="path-mark">${style.mark}</span><span><strong>以${style.name}进入第 ${profile.records.lives + 1} 世</strong><small>${style.title} · ${style.text}</small></span><i>进入宗门</i></button>`).join('')}</div>${button('go-entry', '返回入世前', '', 'quiet-command')}</div>`;
 }
 
-function runMap(run) {
-  const inChoice = run.phase === 'route' || run.phase === 'event';
-  return `
-    <div class="journey-map">
-      ${routeNode('battle', run.stage === 0 && !inChoice, run.stage > 0)}<i></i>
-      ${routeNode(run.nodeType === 'elite' ? 'elite' : run.nodeType === 'event' ? 'event' : 'rest', inChoice || run.stage === 1, run.stage > 1)}<i></i>
-      ${routeNode('boss', run.stage === 2, run.phase === 'complete')}
-    </div>`;
+function buildingCard(building) {
+  return `<button class="building-node ${building.className}" data-action="open-building" data-id="${building.id}"><span class="building-mark">${building.mark}</span><strong>${building.name}</strong><small>${building.desc}</small></button>`;
 }
 
-function enemyMarkup(enemy) {
-  const intent = enemy.intents[enemy.currentIntent % enemy.intents.length];
-  return `
-    <section class="enemy-unit">
-      <div class="enemy-intent"><small>下一式</small><strong>${intent.text}</strong></div>
-      <div class="enemy-portrait ${enemy.id}"><span>${enemy.mark}</span><i></i><b></b></div>
-      <div class="unit-name"><p>${enemy.title}</p><h2>${enemy.name}</h2></div>
-      ${meter('气血', Math.max(0, enemy.hp), enemy.maxHp || enemy.hp, 'enemy')}
-      <div class="unit-status">${enemy.block ? `<span>护体 ${enemy.block}</span>` : ''}${enemy.exposed ? `<span class="danger">破绽 ${enemy.exposed}</span>` : '<span class="muted">雾中窥伺</span>'}</div>
-    </section>`;
+function runSnapshot(run) {
+  const expedition = EXPEDITIONS.find((entry) => entry.id === run.expedition.id);
+  return `<div class="snapshot-row"><span><b>${run.hp}/${run.maxHp}</b>气血</span><span><b>${run.spirit}</b>灵石</span><span><b>${run.deck.length}</b>牌组</span><span><b>${run.expedition.eventIndex}/${expedition.eventIds.length}</b>事件</span></div>`;
 }
 
-function playerMarkup(run) {
-  return `
-    <section class="player-unit">
-      <div class="player-portrait"><span>你</span><i></i><b></b></div>
-      <div class="unit-name"><p>青岚宗外山弟子</p><h2>问道之人</h2></div>
-      ${meter('气血', Math.max(0, run.hp), run.maxHp, 'player')}
-      <div class="unit-status"><span>真气 ${run.qi}/${run.maxQi}</span>${run.block ? `<span>护体 ${run.block}</span>` : ''}${run.focus ? `<span class="focus">凝神 ${run.focus}</span>` : ''}${run.demon ? `<span class="danger">心魔 ${run.demon}</span>` : ''}</div>
-    </section>`;
-}
-
-function combatView(state) {
+function sectView(state) {
   const { profile, run } = state;
-  const hand = run.hand.map((instance) => cardMarkup(instance.cardId, instance.id, run.qi >= CARD_DEFS[instance.cardId].cost)).join('');
-  const log = run.log.slice(0, 4).map((entry) => `<li class="${entry.tone || ''}">${escapeHtml(entry.text)}</li>`).join('');
-  return `
-    <div class="game-shell run-shell">
-      ${header(profile, run)}
-      <section class="run-hero">
-        <img src="assets/scenes/ridge.svg" alt="黑风岭的夜色与残碑山道。">
-        <div class="run-hero-copy"><p class="eyebrow">外山历练</p><h1>${run.nodeName}</h1>${runMap(run)}</div>
-        <button class="abandon-button" data-action="abandon-run">折返洞府</button>
-      </section>
-      <section class="combat-stage">
-        <div class="battle-world">
-          ${enemyMarkup(run.enemy)}
-          <div class="battle-thread"><span>山道</span><i></i><b>术法交锋</b></div>
-          ${playerMarkup(run)}
-        </div>
-        <section class="hand-zone">
-          <div class="hand-heading"><div><p class="eyebrow">手中术法</p><h2>以真气落子</h2></div><button class="end-turn" data-action="end-turn">收势 <small>敌方回合</small></button></div>
-          <div class="hand-row">${hand}</div>
-          <div class="battle-log"><p class="eyebrow">行迹</p><ul>${log}</ul></div>
-        </section>
-      </section>
-    </div>`;
+  const expedition = EXPEDITIONS.find((entry) => entry.id === run.expedition.id);
+  const expeditionButton = run.expedition.completed
+    ? button('go-expedition', '查看已完成历练', '', 'primary-command')
+    : button('go-expedition', run.expedition.started ? '返回当前历练' : '进入历练', '', 'primary-command');
+  return `<div class="game-shell sect-shell">${topbar(profile, run, 'sect', state)}<section class="sect-scene"><img src="assets/scenes/courtyard.svg" alt="云海中的宗门山门与大殿。"><div class="scene-shade"></div><div class="sect-title"><p class="eyebrow">第 ${run.lifeNumber} 世 · 宗门</p><h1>宗门大殿</h1><p>从这里进入这一世的修行内容。各处职责分开，当前状态由洞府承接。</p></div><div class="sect-center-seal">门</div>${BUILDINGS.filter((building) => building.id !== 'hall').map(buildingCard).join('')}<button class="building-node hall center-building" data-action="open-building" data-id="hall"><span class="building-mark">殿</span><strong>宗门大殿</strong><small>当前所在 · 总览</small></button></section>${notice(state)}<section class="sect-lower"><main>${runSnapshot(run)}<section class="expedition-entrance"><div><p class="eyebrow">宗门外行动</p><h2>${expedition.title}</h2><p>${run.expedition.completed ? '完整历练已经完成，结果已记入修行记录。' : '历练由连续事件组成，事件进行期间随时可以返回宗门。'}</p></div>${expeditionButton}</section></main><aside>${daoPanel(profile, true)}<section class="run-record"><p class="eyebrow">修士状态</p><h2>${run.styleName} · ${run.realm}</h2><p>${run.technique}：${run.techniqueText}</p><button class="quiet-command" data-action="end-life">结束这一世</button></section></aside></section></div>`;
 }
 
-function rewardView(state) {
-  const { profile, run } = state;
-  const cards = run.rewardChoices.map((cardId, index) => cardMarkup(cardId, cardId, true, 'pick-reward').replace(`data-instance-id="${cardId}"`, `data-card-id="${cardId}"`)).join('');
-  return `
-    <div class="game-shell run-shell">
-      ${header(profile, run)}
-      <section class="decision-scene">
-        <img src="assets/scenes/ridge.svg" alt="月下黑风岭。">
-        <div class="decision-copy"><p class="eyebrow">战后所得</p><h1>从残页中择一术法。</h1><p>它会立即加入本次历练，并在圆满归来后记入你的术法录。</p></div>
-        <div class="reward-row">${cards}</div>
-      </section>
-    </div>`;
+function subpageHeader(label, title, run) {
+  return `<section class="subpage-header"><div><p class="eyebrow">第 ${run.lifeNumber} 世 · ${label}</p><h1>${title}</h1></div><p>${run.styleName} · ${run.realm}</p></section>`;
 }
 
-function routeView(state) {
+function techniqueRow(run, techniqueId) {
+  const technique = TECHNIQUE_DEFS[techniqueId];
+  const known = run.learnedTechniques.includes(techniqueId);
+  return `<article class="technique-row ${known ? 'known' : ''}"><span class="archive-mark">${technique.school === 'sword' ? '剑' : technique.school === 'wood' ? '木' : '功'}</span><div><strong>${technique.name}</strong><small>${technique.type} · ${technique.source}</small><p>${technique.text}</p></div>${known ? '<em>已掌握</em>' : button('learn-technique', '学习', `data-technique-id="${techniqueId}"`, 'small-command')}</article>`;
+}
+
+function libraryCard(run, entry) {
+  const def = CARD_DEFS[entry.cardId];
+  const known = run.collection.includes(entry.cardId);
+  return `<article class="library-card ${entry.school} ${known ? 'known' : ''}"><div class="library-card-top"><span>${SCHOOL_META[entry.school].label}</span><b>${def.mark}</b></div><h3>${def.name}</h3><p>${def.text}</p><small>${entry.source}</small>${known ? '<em>已掌握</em>' : button('learn-card', '学习神通', `data-card-id="${entry.cardId}"`, 'small-command')}</article>`;
+}
+
+function libraryView(state) {
   const { profile, run } = state;
-  const choices = [
-    ['rest', '灵泉静室', '息', `恢复气血。药圃当前会额外照拂 ${profile.facilities.herbGarden * 6} 点。`],
-    ['event', '山门旧灯', '遇', '在一位守夜杂役与一枚血玉间作出选择。'],
-    ['elite', '残碑幻境', '碑', '迎战残碑守影，提前取得更多灵材与门贡。']
-  ];
-  return `
-    <div class="game-shell run-shell">
-      ${header(profile, run)}
-      <section class="decision-scene route-scene">
-        <img src="assets/scenes/ridge.svg" alt="黑风岭岔开的三条山道。">
-        <div class="decision-copy"><p class="eyebrow">山道分岔</p><h1>雾里只有一条路能走。</h1><p>决定你抵达首领前，留下些什么，又失去些什么。</p></div>
-        <div class="route-choice-row">${choices.map(([id, title, mark, text]) => `
-          <button class="route-choice ${id}" data-action="pick-route" data-type="${id}"><span>${mark}</span><strong>${title}</strong><small>${text}</small></button>`).join('')}</div>
-      </section>
-    </div>`;
+  const techniques = LIBRARY_TECHNIQUES.filter((entry) => entry.school === 'common' || entry.school === run.style);
+  return `<div class="game-shell interior-shell">${topbar(profile, run, 'library', state)}${subpageHeader('藏经阁', '展示与学习', run)}${notice(state)}<section class="interior-grid"><main class="library-main"><section class="content-band"><div class="panel-heading"><div><p class="eyebrow">功法</p><h2>可学习的功法</h2></div><span>学习后由洞府承接整理</span></div><div class="technique-list">${techniques.map((entry) => techniqueRow(run, entry.techniqueId)).join('')}</div></section><section class="content-band"><div class="panel-heading"><div><p class="eyebrow">神通</p><h2>可学习的神通</h2></div><span>神通只在历练战斗中使用</span></div><div class="library-card-grid">${run ? run.style && LIBRARY_CARDS.filter((entry) => entry.school === 'common' || entry.school === run.style).map((entry) => libraryCard(run, entry)).join('') : ''}</div></section></main><aside>${runSnapshot(run)}${button('go-sect', '回到宗门大殿', '', 'quiet-command')}</aside></section></div>`;
+}
+
+function deckRow(run, card, target) {
+  const def = cardDef(card);
+  const school = SCHOOL_META[def.school];
+  const action = target === 'reserve' ? 'move-card' : 'move-card';
+  const destination = target === 'reserve' ? 'reserve' : 'deck';
+  return `<article class="deck-manage-row"><span class="deck-mark ${school.className}">${def.mark}</span><div><strong>${def.name}</strong><small>${school.label} · ${def.role}</small></div>${button(action, target === 'reserve' ? '撤下' : '带入', `data-instance-id="${card.id}" data-target="${destination}"`, 'small-command')}</article>`;
+}
+
+function caveView(state) {
+  const { profile, run } = state;
+  const deck = run.deck.map((card) => deckRow(run, card, 'reserve')).join('');
+  const reserve = run.reserve.map((card) => deckRow(run, card, 'deck')).join('');
+  return `<div class="game-shell interior-shell">${topbar(profile, run, 'cave', state)}${subpageHeader('洞府', '修士状态与整理', run)}${notice(state)}<section class="cave-layout"><main><section class="status-band"><div class="status-portrait">${CULTIVATION_STYLES[run.style].mark}</div><div><p class="eyebrow">当前修士</p><h2>${run.styleName} · ${run.realm}</h2><p>${run.styleText}</p><div class="status-values"><span><b>${run.hp}/${run.maxHp}</b>气血</span><span><b>${run.spirit}</b>灵石</span><span><b>${run.learnedTechniques.length}</b>已掌握功法</span></div></div></div><section class="content-band"><div class="panel-heading"><div><p class="eyebrow">当前功法</p><h2>${run.learnedTechniques.map((id) => TECHNIQUE_DEFS[id]?.name).filter(Boolean).join(' · ')}</h2></div><span>功法由藏经阁学习</span></div><div class="active-techniques">${run.learnedTechniques.map((id) => techniqueRow(run, id)).join('')}</div></section></main><aside class="deck-manager"><div class="panel-heading"><div><p class="eyebrow">当前神通</p><h2>${run.deck.length} 页牌组</h2></div><span>至少保留 4 页</span></div><div class="deck-column"><h3>已整理入牌组</h3>${deck || '<p class="muted-copy">牌组为空。</p>'}</div><div class="deck-column"><h3>已学习待整理</h3>${reserve || '<p class="muted-copy">藏经阁尚无待整理神通。</p>'}</div><p class="muted-copy">洞府只管理当前配置；神通的抽牌与效果结算属于历练战斗。</p><button class="quiet-command" data-action="go-sect">回到宗门大殿</button></aside></section></div>`;
+}
+
+function unfinishedView(state, building) {
+  const { profile, run } = state;
+  const facility = run.facilities?.[building.id];
+  return `<div class="game-shell interior-shell">${topbar(profile, run, building.id, state)}${subpageHeader(building.name, building.name, run)}${notice(state)}<section class="unfinished-page"><div class="unfinished-mark">${building.mark}</div><p class="eyebrow">独立设施域 · 内容暂未完善</p><h2>${building.name}</h2><p>${facility?.desc || building.desc}这里保留独立页面、设施状态和代码责任边界，不把未确定的玩法伪装成完成内容。</p><div class="facility-status"><span>状态 <b>${facility?.status || 'placeholder'}</b></span><span>使用次数 <b>${facility?.uses || 0}</b></span><span>责任域 <b>${facility?.domain || building.id}</b></span></div><button class="quiet-command" data-action="go-sect">回到宗门大殿</button></section></div>`;
+}
+
+function expeditionView(state) {
+  const { profile, run } = state;
+  const expedition = EXPEDITIONS.find((entry) => entry.id === run.expedition.id);
+  const eventOrder = run.expedition.eventOrder?.length ? run.expedition.eventOrder : expedition.eventIds;
+  return `<div class="game-shell expedition-shell">${topbar(profile, run, 'expedition', state)}${subpageHeader('历练', expedition.title, run)}${notice(state)}<section class="expedition-page"><div class="expedition-map-strip">${eventOrder.map((id, index) => { const event = TRIAL_EVENTS[id]; const done = index < run.expedition.eventIndex || run.expedition.completed; const current = index === run.expedition.eventIndex && !run.expedition.completed; return `<span class="event-step ${done ? 'done' : ''} ${current ? 'current' : ''}"><b>${event.mark}</b><small>${event.title}</small></span>`; }).join('')}</div><section class="expedition-detail"><div class="expedition-symbol">行</div><div><p class="eyebrow">连续事件 · ${run.expedition.eventIndex}/${eventOrder.length}</p><h2>${run.expedition.completed ? '历练已完成' : '当前历练仍在进行'}</h2><p>${expedition.text}</p></div>${run.expedition.completed ? button('go-sect', '返回宗门', '', 'primary-command') : button('start-expedition', run.expedition.started ? '继续当前事件' : '开始历练', `data-id="${expedition.id}"`, 'primary-command')}</section><button class="quiet-command" data-action="go-sect">随时返回宗门</button></section></div>`;
 }
 
 function eventView(state) {
   const { profile, run } = state;
-  return `
-    <div class="game-shell run-shell">
-      ${header(profile, run)}
-      <section class="event-scene">
-        <div class="event-lamp"><i></i><b>灯</b></div>
-        <div class="event-copy"><p class="eyebrow">奇遇 · ${EVENT.title}</p><h1>${EVENT.body}</h1></div>
-        <div class="event-choices">${EVENT.choices.map((choice) => `
-          <button class="event-choice ${choice.type}" data-action="pick-event" data-id="${choice.id}"><strong>${choice.title}</strong><span>${choice.text}</span></button>`).join('')}</div>
-      </section>
-    </div>`;
+  const event = eventFor(run);
+  const eventAction = run.activity === 'combat'
+    ? button('resume-combat', '返回战斗事件', '', 'primary-command')
+    : event.kind === 'choice'
+    ? `<div class="event-choices">${event.choices.map((choice) => `<button class="event-choice" data-action="resolve-event" data-choice-id="${choice.id}"><strong>${choice.label}</strong><small>${choice.text}</small></button>`).join('')}</div>`
+    : button('enter-event-combat', '进入战斗事件', '', 'primary-command');
+  return `<div class="game-shell expedition-shell">${topbar(profile, run, 'event', state)}${subpageHeader('历练事件', event.title, run)}${notice(state)}<section class="event-page"><div class="event-emblem">${event.mark}</div><p class="eyebrow">第 ${run.expedition.eventIndex + 1} 个事件</p><h2>${event.title}</h2><p class="event-text">${event.text}</p>${eventAction}<button class="quiet-command" data-action="go-sect">返回宗门，不结束历练</button></section></div>`;
 }
 
-function completeView(state) {
-  const { profile, run } = state;
-  const discoveries = run.discoveries.length ? run.discoveries.map((id) => CARD_DEFS[id].name).join('、') : '无新增术法';
-  return `
-    <div class="game-shell run-shell">
-      ${header(profile, run)}
-      <section class="outcome-scene complete">
-        <p class="eyebrow">黑风岭已平</p><h1>你带着山雾与残页，回到洞府。</h1>
-        <div class="outcome-loot"><span><b>${run.loot.materials}</b>灵材</span><span><b>${run.loot.merit}</b>门贡</span><span><b>${run.demon}</b>心魔残影</span></div>
-        <p>本次新增术法：${discoveries}</p>
-        <button class="primary-command" data-action="claim-run"><span>归入洞府</span><i>记录历练所得</i></button>
-      </section>
-    </div>`;
+function meter(label, value, max, tone) {
+  const percent = Math.max(0, Math.min(100, Math.round((value / max) * 100)));
+  return `<div class="meter ${tone}"><div><span>${label}</span><b>${value}/${max}</b></div><i style="width:${percent}%"></i></div>`;
 }
 
-function defeatView(state) {
+function enemyMarkup(enemy) {
+  const intent = enemy.intents[enemy.currentIntent % enemy.intents.length];
+  return `<section class="enemy-unit"><div class="enemy-intent"><small>下一式</small><strong>${intent.text}</strong></div><div class="enemy-portrait"><span>${enemy.mark}</span></div><p>${enemy.title}</p><h2>${enemy.name}</h2>${meter('气血', Math.max(0, enemy.hp), enemy.maxHp, 'enemy')}<div class="unit-status">${enemy.block ? `<span>护体 ${enemy.block}</span>` : ''}${enemy.exposed ? `<span class="danger">破绽 ${enemy.exposed}</span>` : ''}</div></section>`;
+}
+
+function playerMarkup(run) {
+  return `<section class="player-unit"><div class="player-portrait"><span>${CULTIVATION_STYLES[run.style].mark}</span></div><p>${run.realm} · ${run.styleName}</p><h2>问道之人</h2>${meter('气血', Math.max(0, run.hp), run.maxHp, 'player')}<div class="unit-status"><span>真气 ${run.qi}/${run.maxQi}</span>${run.block ? `<span>护体 ${run.block}</span>` : ''}</div></section>`;
+}
+
+function combatCard(card, enabled) {
+  const def = cardDef(card);
+  const school = SCHOOL_META[def.school];
+  return `<button class="spell-card ${school.className}" data-action="play-card" data-instance-id="${card.id}" ${enabled ? '' : 'disabled'}><span class="spell-top"><span>${school.name}</span><b>${def.cost}</b></span><span class="spell-illustration">${def.mark}</span><strong>${def.name}</strong><small>${def.role}</small><p>${def.text}</p></button>`;
+}
+
+function combatView(state) {
   const { profile, run } = state;
-  return `
-    <div class="game-shell run-shell">
-      ${header(profile, run)}
-      <section class="outcome-scene defeat">
-        <p class="eyebrow">山雾压境</p><h1>这一程未能越过黑风岭。</h1>
-        <p>你拖着伤体退回外山，洞府还在，术法还在。下一次出山，先改变准备，再面对同一条山道。</p>
-        <button class="primary-command danger-command" data-action="dismiss-defeat"><span>回到洞府</span><i>保留洞府与术法录</i></button>
-      </section>
-    </div>`;
+  const event = eventFor(run);
+  const log = run.log.slice(0, 5).map((entry) => `<li class="${entry.tone}">${escapeHtml(entry.text)}</li>`).join('');
+  return `<div class="game-shell combat-shell">${topbar(profile, run, 'combat', state)}<section class="combat-context-bar"><div><p class="eyebrow">历练事件 · ${event.title}</p><h1>神通交锋</h1></div>${button('go-sect', '返回宗门', '', 'quiet-command')}</section><section class="combat-stage"><div class="battle-world">${enemyMarkup(run.enemy)}<div class="battle-thread"><span>${run.technique}</span><i></i><b>事件内战斗</b></div>${playerMarkup(run)}</div><section class="hand-zone"><div class="hand-heading"><div><p class="eyebrow">当前神通</p><h2>以真气出牌</h2></div><div class="combat-actions">${button('go-event', '查看当前事件', '', 'quiet-command')}<button class="end-turn" data-action="end-turn">收势 <small>敌方回合</small></button></div></div><div class="hand-row">${run.hand.map((card) => combatCard(card, run.qi >= cardDef(card).cost)).join('')}</div><div class="battle-log"><ul>${log}</ul></div></section></section></div>`;
+}
+
+function lifeResultView(state) {
+  const { profile, run } = state;
+  return `<div class="game-shell entry-shell">${topbar(profile, run, 'lifeResult', state)}<section class="outcome-scene"><p class="eyebrow">这一世结算</p><h1>第 ${run.lifeNumber} 世结束</h1><p>${run.expedition.completed ? '你完整走完了青松谷历练。' : '这一世在宗门中收束，未完成完整历练。'}</p><div class="outcome-loot"><span><b>${run.daoGain}</b>道基点</span><span><b>${run.deck.length}</b>牌组</span><span><b>${run.spirit}</b>灵石</span></div><button class="primary-command" data-action="claim-life"><span>结束这一世</span><i>回到入世前</i></button></section></div>`;
 }
 
 export function render(state) {
-  if (state.view === 'hub') return hubView(state);
-  if (state.run?.phase === 'reward') return rewardView(state);
-  if (state.run?.phase === 'route') return routeView(state);
-  if (state.run?.phase === 'event') return eventView(state);
-  if (state.run?.phase === 'complete') return completeView(state);
-  if (state.run?.phase === 'defeat') return defeatView(state);
-  return combatView(state);
+  if (!state.run) {
+    if (state.view === 'dao') return daoStandalone(state);
+    if (state.view === 'life-choice') return lifeChoiceView(state);
+    return entryView(state);
+  }
+  if (state.run.activity === 'lifeResult') return lifeResultView(state);
+  if (state.view === 'sect') return sectView(state);
+  if (state.view === 'hall') return sectView(state);
+  if (state.view === 'library') return libraryView(state);
+  if (state.view === 'cave') return caveView(state);
+  if (state.view === 'alchemy') return unfinishedView(state, BUILDINGS.find((building) => building.id === 'alchemy'));
+  if (state.view === 'forge') return unfinishedView(state, BUILDINGS.find((building) => building.id === 'forge'));
+  if (state.view === 'expedition') return expeditionView(state);
+  if (state.view === 'event') return eventView(state);
+  if (state.view === 'combat') return combatView(state);
+  return sectView(state);
+}
+
+function daoStandalone(state) {
+  const { profile } = state;
+  return `<div class="game-shell entry-shell">${topbar(profile, null, 'dao', state)}<section class="dao-page"><div><p class="eyebrow">入世前档案</p><h1>道基</h1></div>${daoPanel(profile)}${button('open-life-choice', '返回入世前', '', 'quiet-command')}</section></div>`;
 }

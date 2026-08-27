@@ -1,5 +1,6 @@
 import {
-  CARD_DEFS, ENEMIES, EVENT, FACILITY_DEFS, INITIAL_DECK, REWARD_POOL, SAVE_KEY, SAVE_VERSION
+  BUILDINGS, CARD_DEFS, COMBAT_CONFIGS, CULTIVATION_STYLES, DAO_STAGES, ENEMIES, FACILITY_DEFS,
+  EXPEDITIONS, LIBRARY_CARDS, LIBRARY_TECHNIQUES, SAVE_KEY, SAVE_VERSION, TECHNIQUE_DEFS, TRIAL_EVENTS
 } from './data.js';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -15,18 +16,14 @@ function shuffle(items, random) {
 }
 
 function cardInstance(cardId, sequence) {
-  return { id: `${cardId}-${sequence}`, cardId };
+  return { id: `${cardId}-${sequence}`, cardId, level: 0 };
 }
 
 export function initialProfile() {
   return {
     saveVersion: SAVE_VERSION,
-    materials: 4,
-    merit: 2,
-    facilities: { herbGarden: 0, library: 0, trainingHall: 0 },
-    deck: [...INITIAL_DECK],
-    records: { runs: 0, clears: 0, defeats: 0 },
-    journal: ['你被记入青岚宗外山名册，分得一座尚待修葺的小洞府。']
+    daoPoints: 0,
+    records: { lives: 0, lifeEnds: 0, expeditions: 0, challengeFailures: 0 }
   };
 }
 
@@ -34,7 +31,7 @@ export class Game {
   constructor({ storage = null, random = Math.random } = {}) {
     this.storage = storage;
     this.random = random;
-    this.state = { view: 'hub', profile: initialProfile(), run: null, notice: '' };
+    this.state = { view: 'entry', profile: initialProfile(), run: null, notice: '' };
   }
 
   load() {
@@ -42,29 +39,24 @@ export class Game {
     try {
       const raw = this.storage.getItem(SAVE_KEY);
       if (!raw) return this.state;
-      const parsed = JSON.parse(raw);
-      this.state.profile = this.normalizeProfile(parsed);
-      this.state.notice = '旧日洞府记忆已归位。';
+      this.state.profile = this.normalizeProfile(JSON.parse(raw));
+      this.state.notice = '道基记忆已归位。';
     } catch {
-      this.state.notice = '存档无法辨识，已启用新的洞府名册。';
+      this.state.notice = '旧存档无法辨识，已从空白道基开始。';
     }
     return this.state;
   }
 
   normalizeProfile(input) {
     const base = initialProfile();
-    const profile = { ...base, ...(input || {}) };
-    profile.saveVersion = SAVE_VERSION;
-    profile.materials = Math.max(0, Number(profile.materials) || 0);
-    profile.merit = Math.max(0, Number(profile.merit) || 0);
-    profile.facilities = { ...base.facilities, ...(input?.facilities || {}) };
-    Object.keys(profile.facilities).forEach((key) => {
-      profile.facilities[key] = clamp(Math.round(Number(profile.facilities[key]) || 0), 0, 2);
+    if (!input || Number(input.saveVersion) !== SAVE_VERSION) return base;
+    const profile = { ...base, ...input };
+    profile.daoPoints = Math.max(0, Math.floor(Number(input.daoPoints) || 0));
+    profile.records = { ...base.records, ...(input.records || {}) };
+    Object.keys(profile.records).forEach((key) => {
+      profile.records[key] = Math.max(0, Math.floor(Number(profile.records[key]) || 0));
     });
-    profile.deck = Array.isArray(input?.deck) ? input.deck.filter((cardId) => CARD_DEFS[cardId]).slice(0, 18) : [...base.deck];
-    if (profile.deck.length < 8) profile.deck = [...base.deck];
-    profile.records = { ...base.records, ...(input?.records || {}) };
-    profile.journal = Array.isArray(input?.journal) ? input.journal.slice(0, 14) : base.journal;
+    delete profile.journal;
     return profile;
   }
 
@@ -74,12 +66,15 @@ export class Game {
 
   reset() {
     if (this.storage) this.storage.removeItem(SAVE_KEY);
-    this.state = { view: 'hub', profile: initialProfile(), run: null, notice: '洞府名册已重置。' };
+    this.state = { view: 'entry', profile: initialProfile(), run: null, notice: '道基已归于空白。' };
   }
 
-  addJournal(text) {
-    this.state.profile.journal.unshift(text);
-    this.state.profile.journal = this.state.profile.journal.slice(0, 14);
+  daoStage() {
+    return [...DAO_STAGES].reverse().find((stage) => this.state.profile.daoPoints >= stage.threshold) || DAO_STAGES[0];
+  }
+
+  daoStageIndex() {
+    return DAO_STAGES.findIndex((stage) => stage.id === this.daoStage().id);
   }
 
   addRunLog(text, tone = '') {
@@ -90,77 +85,226 @@ export class Game {
 
   dispatch(action, payload = {}) {
     const actions = {
-      'start-run': () => this.startRun(),
-      'abandon-run': () => this.abandonRun(),
-      'upgrade-facility': () => this.upgradeFacility(payload.id),
+      'start-life': () => this.startRun(payload.style),
+      'open-life-choice': () => { this.state.view = 'life-choice'; },
+      'go-entry': () => { if (!this.state.run) this.state.view = 'entry'; },
+      'open-dao': () => { this.state.view = 'dao'; },
+      'open-building': () => this.openBuilding(payload.id),
+      'go-sect': () => this.goSect(),
+      'go-expedition': () => this.goExpedition(),
+      'go-event': () => { if (this.state.run) this.state.view = 'event'; },
+      'resume-combat': () => { if (this.state.run?.activity === 'combat') this.state.view = 'combat'; },
+      'start-expedition': () => this.startExpedition(payload.id),
+      'enter-event-combat': () => this.enterEventCombat(),
+      'resolve-event': () => this.resolveEvent(payload.choiceId),
+      'learn-technique': () => this.learnTechnique(payload.techniqueId),
+      'learn-card': () => this.learnCard(payload.cardId),
+      'move-card': () => this.moveCard(payload.instanceId, payload.target),
       'play-card': () => this.playCard(payload.instanceId),
       'end-turn': () => this.endTurn(),
-      'pick-reward': () => this.pickReward(payload.cardId),
-      'pick-route': () => this.pickRoute(payload.type),
-      'pick-event': () => this.pickEvent(payload.id),
-      'claim-run': () => this.claimRun(),
-      'dismiss-defeat': () => this.dismissDefeat(),
+      'end-life': () => this.endLife(),
+      'claim-life': () => this.claimLife(),
       'reset-profile': () => this.reset()
     };
     if (actions[action]) actions[action]();
     return this.state;
   }
 
-  upgradeFacility(id) {
-    if (this.state.view !== 'hub') return;
-    const def = FACILITY_DEFS[id];
-    if (!def) return;
-    const level = this.state.profile.facilities[id];
-    const cost = def.costs[level];
-    if (!cost) {
-      this.state.notice = `${def.name}已达外山洞府当前的修缮极限。`;
-      return;
-    }
-    const profile = this.state.profile;
-    if (profile.materials < cost.materials || profile.merit < cost.merit) {
-      this.state.notice = `修缮${def.name}需要灵材 ${cost.materials}、门贡 ${cost.merit}。`;
-      return;
-    }
-    profile.materials -= cost.materials;
-    profile.merit -= cost.merit;
-    profile.facilities[id] += 1;
-    this.addJournal(`${def.name}修缮至 ${profile.facilities[id]} 阶，${def.effect}。`);
-    this.state.notice = `${def.name}的阵纹重新亮起。`;
+  startRun(styleId) {
+    if (this.state.run || !CULTIVATION_STYLES[styleId]) return;
+    const style = CULTIVATION_STYLES[styleId];
+    const combat = COMBAT_CONFIGS[styleId];
+    const stageIndex = this.daoStageIndex();
+    const deck = combat.deck.map((cardId, index) => cardInstance(cardId, index + 1));
+    const maxHp = 42 + (stageIndex === 1 || stageIndex === 3 ? 4 : 0);
+    const maxQi = 3 + (stageIndex >= 2 ? 1 : 0);
+    this.state.run = {
+      lifeNumber: this.state.profile.records.lives + 1,
+      style: style.id, styleName: style.name, styleTitle: style.title, styleText: style.text,
+      realm: '炼气', technique: style.technique, techniqueText: style.techniqueText,
+      maxHp, hp: maxHp, maxQi, qi: maxQi, block: 0, spirit: 4,
+      deck, reserve: [], collection: [...new Set(deck.map((card) => card.cardId))],
+      learnedTechniques: [style.id === 'sword' ? 'swordBreath' : 'woodBreath'],
+      facilities: Object.fromEntries(Object.entries(FACILITY_DEFS).map(([id, definition]) => [id, { ...definition, uses: 0 }])),
+      log: [], discoveries: [], expedition: { id: EXPEDITIONS[0].id, eventIndex: 0, eventOrder: [], started: false, completed: false },
+      activity: 'sect', challengeFailures: 0, daoGain: 0,
+      hand: [], drawPile: [], discard: [], enemy: null, currentEventId: '', nextCombatFocus: 0, nextCombatDraw: 0
+    };
+    this.state.profile.records.lives += 1;
     this.persist();
+    this.state.view = 'sect';
+    this.state.notice = `第 ${this.state.run.lifeNumber} 世开始。宗门已为你打开。`;
+    this.addRunLog(`你以${style.name}入世，当前根本功法为「${style.technique}」。`, 'good');
   }
 
-  startRun() {
-    if (this.state.view !== 'hub') return;
-    const profile = this.state.profile;
-    const maxHp = 42;
-    const deck = profile.deck.map((cardId, index) => cardInstance(cardId, index + 1));
-    this.state.run = {
-      phase: 'combat', stage: 0, nodeType: 'battle', nodeName: '古松坡',
-      maxHp, hp: maxHp, maxQi: 3, qi: 3, block: 0,
-      counter: 0, focus: 0, demon: 0, drawBonus: 0, bossWard: 0,
-      deck, drawPile: shuffle(deck, this.random), hand: [], discard: [], enemy: null,
-      routeChoices: [], rewardChoices: [], rewardNext: '', discoveries: [],
-      loot: { materials: 0, merit: 0 }, log: [], currentEvent: null
-    };
-    profile.records.runs += 1;
-    this.state.view = 'run';
-    this.addRunLog('你携术法离开外山洞府，踏入云雾未散的古松坡。', 'good');
-    this.startCombat('pineWolf');
+  openBuilding(id) {
+    if (!this.state.run || !BUILDINGS.some((building) => building.id === id)) return;
+    this.state.view = id;
+    this.state.notice = this.state.run.activity === 'combat'
+      ? '你回到宗门查看内容。战斗事件仍在原处，状态不会被清除。'
+      : '';
+  }
+
+  goSect() {
+    if (!this.state.run || this.state.run.activity === 'lifeResult') return;
+    this.state.view = 'sect';
+    this.state.notice = '你回到宗门。历练进度和事件状态没有改变。';
+  }
+
+  goExpedition() {
+    const run = this.state.run;
+    if (!run || run.activity === 'lifeResult') return;
+    if (run.activity === 'combat') this.state.view = 'combat';
+    else if (run.activity === 'event') this.state.view = 'event';
+    else this.state.view = 'expedition';
+  }
+
+  currentExpedition() {
+    return EXPEDITIONS.find((expedition) => expedition.id === this.state.run?.expedition.id) || EXPEDITIONS[0];
+  }
+
+  currentEvent() {
+    const expedition = this.currentExpedition();
+    const order = this.state.run?.expedition.eventOrder?.length ? this.state.run.expedition.eventOrder : expedition.eventIds;
+    const eventId = order[this.state.run?.expedition.eventIndex];
+    return TRIAL_EVENTS[eventId] || null;
+  }
+
+  startExpedition(expeditionId) {
+    const run = this.state.run;
+    const expedition = EXPEDITIONS.find((entry) => entry.id === expeditionId);
+    if (!run || !expedition || run.expedition.completed) return;
+    if (!run.expedition.started) run.expedition.eventOrder = shuffle(expedition.eventIds, this.random);
+    run.expedition.started = true;
+    run.activity = 'event';
+    this.state.view = 'event';
+    this.openCurrentEvent();
+  }
+
+  openCurrentEvent() {
+    const run = this.state.run;
+    const event = this.currentEvent();
+    if (!run || !event) return;
+    run.currentEventId = event.id;
+    run.activity = 'event';
+    this.state.view = 'event';
+    this.state.notice = `历练进行中：${event.title}。`;
+  }
+
+  enterEventCombat() {
+    const event = this.currentEvent();
+    if (!event || event.kind !== 'combat' || this.state.run?.activity !== 'event') return;
+    this.startCombat(event.enemy);
+  }
+
+  resolveEvent(choiceId) {
+    const run = this.state.run;
+    const event = this.currentEvent();
+    if (!run || run.activity !== 'event' || !event || event.kind !== 'choice') return;
+    const choice = event.choices.find((entry) => entry.id === choiceId);
+    if (!choice) return;
+    const effect = choice.effect || {};
+    if (effect.spirit) run.spirit += effect.spirit;
+    if (effect.heal) run.hp = run.maxHp;
+    if (effect.card) this.addDiscoveryCard();
+    this.addRunLog(`${event.title}：${choice.text}`, effect.card ? 'rare' : 'good');
+    this.advanceEvent();
+  }
+
+  addDiscoveryCard() {
+    const pool = COMBAT_CONFIGS[this.state.run.style].rewardPool;
+    const cardId = pool.find((id) => !this.state.run.collection.includes(id)) || pool[0];
+    const card = cardInstance(cardId, this.state.run.deck.length + this.state.run.reserve.length + 40);
+    this.state.run.collection = [...new Set([...this.state.run.collection, cardId])];
+    this.state.run.reserve.push(card);
+    this.state.run.discoveries.push(cardId);
+  }
+
+  advanceEvent() {
+    const run = this.state.run;
+    if (!run) return;
+    run.expedition.eventIndex += 1;
+    run.enemy = null;
+    run.hand.splice(0).forEach((card) => run.discard.push(card));
+    const expedition = this.currentExpedition();
+    const eventCount = run.expedition.eventOrder.length || expedition.eventIds.length;
+    if (run.expedition.eventIndex >= eventCount) {
+      run.expedition.completed = true;
+      run.activity = 'sect';
+      this.state.view = 'expedition';
+      this.state.notice = '完整历练已完成。你可以继续留在这一世，也可以回到宗门。';
+      this.addRunLog(`「${expedition.title}」已经走完。`, 'good');
+      return;
+    }
+    run.activity = 'event';
+    this.state.view = 'event';
+    this.openCurrentEvent();
+  }
+
+  libraryCards() {
+    const style = this.state.run?.style;
+    return LIBRARY_CARDS.filter((entry) => entry.school === 'common' || entry.school === style);
+  }
+
+  learnTechnique(techniqueId) {
+    const run = this.state.run;
+    const entry = LIBRARY_TECHNIQUES.find((item) => item.techniqueId === techniqueId && (item.school === 'common' || item.school === run?.style));
+    if (!run || !entry || run.learnedTechniques.includes(techniqueId)) {
+      this.state.notice = '这门功法已经掌握。';
+      return;
+    }
+    run.learnedTechniques.push(techniqueId);
+    this.state.notice = `已学习「${TECHNIQUE_DEFS[techniqueId].name}」。`;
+    this.addRunLog(`你在藏经阁学习了「${TECHNIQUE_DEFS[techniqueId].name}」。`, 'rare');
+  }
+
+  learnCard(cardId) {
+    const run = this.state.run;
+    const entry = this.libraryCards().find((item) => item.cardId === cardId);
+    if (!run || !entry || run.collection.includes(cardId)) {
+      this.state.notice = '这页神通已经掌握。';
+      return;
+    }
+    run.collection.push(cardId);
+    run.reserve.push(cardInstance(cardId, run.deck.length + run.reserve.length + 10));
+    run.discoveries.push(cardId);
+    this.state.notice = `已学习「${CARD_DEFS[cardId].name}」，请在洞府整理后带入历练。`;
+    this.addRunLog(`你在藏经阁学习了「${CARD_DEFS[cardId].name}」。`, 'rare');
+  }
+
+  moveCard(instanceId, target) {
+    const run = this.state.run;
+    if (!run || !['deck', 'reserve'].includes(target)) return;
+    const from = target === 'deck' ? 'reserve' : 'deck';
+    const index = run[from].findIndex((card) => card.id === instanceId);
+    if (index < 0 || (from === 'deck' && run.deck.length <= 4)) return;
+    const [card] = run[from].splice(index, 1);
+    run[target].push(card);
+    this.state.notice = target === 'deck' ? '神通已整理入当前牌组。' : '神通已从当前牌组撤下。';
+  }
+
+  resolvedCard(card) {
+    const base = CARD_DEFS[card.cardId];
+    if (!base || card.level === 0) return base;
+    return { ...base, ...base.upgrade, effects: base.upgrade.effects };
   }
 
   startCombat(enemyId) {
     const run = this.state.run;
     const base = ENEMIES[enemyId];
     if (!run || !base) return;
+    run.activity = 'combat';
     run.hand.splice(0).forEach((card) => run.discard.push(card));
-    run.phase = 'combat';
     run.enemy = { ...clone(base), maxHp: base.hp, currentIntent: 0, block: 0, exposed: 0 };
     run.qi = run.maxQi;
-    run.block = this.state.profile.facilities.trainingHall * 3;
-    if (enemyId === 'redMoonApe') run.block += run.bossWard;
-    run.counter = 0;
-    this.drawToHand(5 + run.drawBonus);
-    this.addRunLog(`${base.name}从雾中现身：${base.title}。`, 'danger');
+    run.block = 0;
+    const deck = [...run.deck];
+    run.drawPile = shuffle(deck, this.random);
+    run.hand = [];
+    run.discard = [];
+    this.drawToHand(4);
+    this.state.view = 'combat';
+    this.addRunLog(`${base.name}现身：${base.title}。`, 'danger');
   }
 
   drawOne() {
@@ -169,7 +313,7 @@ export class Game {
     if (run.drawPile.length === 0 && run.discard.length > 0) {
       run.drawPile = shuffle(run.discard, this.random);
       run.discard = [];
-      this.addRunLog('弃置的术法重新归入卷册。');
+      this.addRunLog('弃置的神通重新归入卷册。');
     }
     const card = run.drawPile.pop();
     if (!card) return false;
@@ -177,15 +321,8 @@ export class Game {
     return true;
   }
 
-  drawToHand(target) {
-    while (this.state.run.hand.length < target && this.drawOne()) {
-      // Draw until the hand reaches the state-defined cap.
-    }
-  }
-
-  drawCards(amount) {
-    for (let index = 0; index < amount; index += 1) this.drawOne();
-  }
+  drawToHand(target) { while (this.state.run.hand.length < target && this.drawOne()) {} }
+  drawCards(amount) { for (let index = 0; index < amount; index += 1) this.drawOne(); }
 
   intent() {
     const enemy = this.state.run?.enemy;
@@ -194,48 +331,58 @@ export class Game {
 
   playCard(instanceId) {
     const run = this.state.run;
-    if (!run || run.phase !== 'combat') return;
+    if (!run || run.activity !== 'combat') return;
     const index = run.hand.findIndex((entry) => entry.id === instanceId);
     if (index < 0) return;
     const card = run.hand[index];
-    const def = CARD_DEFS[card.cardId];
+    const def = this.resolvedCard(card);
     if (!def || run.qi < def.cost) {
-      this.addRunLog('真气不足，无法催动此术法。', 'danger');
+      this.addRunLog('真气不足，无法催动此神通。', 'danger');
       return;
     }
     run.qi -= def.cost;
     run.hand.splice(index, 1);
     run.discard.push(card);
     this.addRunLog(`施展「${def.name}」。`, def.school);
-    def.effects.forEach((effect) => this.applyEffect(effect));
+    this.applyEffects(def.effects);
     if (run.enemy?.hp <= 0) this.finishCombat();
   }
+
+  effectConditionMet(condition) {
+    const run = this.state.run;
+    if (!run) return false;
+    if (condition === 'exposed') return Boolean(run.enemy?.exposed > 0);
+    if (condition === 'guarded') return Boolean(run.block > 0);
+    return true;
+  }
+
+  recoveryValue(value) { return value + (this.state.run?.style === 'wood' ? 2 : 0); }
+  applyEffects(effects = []) { effects.forEach((effect) => this.applyEffect(effect)); }
 
   applyEffect(effect) {
     const run = this.state.run;
     const enemy = run?.enemy;
-    if (!run) return;
-    if (effect.type === 'damage' || effect.type === 'damageIfExpose') {
-      if (effect.type === 'damageIfExpose' && !(enemy?.exposed > 0)) return;
-      const bonus = run.focus > 0 ? 2 : 0;
-      const amount = effect.value + bonus;
-      this.damageEnemy(amount);
+    if (!run || (effect.when && !this.effectConditionMet(effect.when))) return;
+    if (effect.type === 'damageIfExpose') {
+      this.applyEffect({ ...effect, type: 'damage', when: 'exposed' });
+      return;
+    }
+    if (effect.type === 'damage') {
+      const focusBonus = run.focus > 0 ? 2 : 0;
+      const techniqueBonus = run.style === 'sword' && effect.when === 'exposed' ? 2 : 0;
+      this.damageEnemy(effect.value + focusBonus + techniqueBonus);
       if (run.focus > 0) run.focus -= 1;
       return;
     }
     if (effect.type === 'block') run.block += effect.value;
-    if (effect.type === 'blockIfHandMax' && run.hand.length <= effect.max) run.block += effect.value;
-    if (effect.type === 'heal') run.hp = clamp(run.hp + effect.value, 0, run.maxHp);
     if (effect.type === 'healOrBlock') {
-      if (run.hp < run.maxHp) run.hp = clamp(run.hp + effect.value, 0, run.maxHp);
-      else run.block += effect.value;
+      const amount = this.recoveryValue(effect.value);
+      if (run.hp < run.maxHp) run.hp = clamp(run.hp + amount, 0, run.maxHp);
+      else run.block += amount;
     }
+    if (effect.type === 'heal') run.hp = clamp(run.hp + this.recoveryValue(effect.value), 0, run.maxHp);
     if (effect.type === 'draw') this.drawCards(effect.value);
-    if (effect.type === 'counter') run.counter += effect.value;
     if (effect.type === 'expose' && enemy) enemy.exposed += effect.value;
-    if (effect.type === 'demon') run.demon += effect.value;
-    if (effect.type === 'qi') run.qi = clamp(run.qi + effect.value, 0, run.maxQi + 2);
-    if (effect.type === 'discard') this.discardFromHand(effect.value);
   }
 
   damageEnemy(baseDamage) {
@@ -248,36 +395,21 @@ export class Game {
     this.addRunLog(`${enemy.name}受到 ${damage} 点伤害。`, 'good');
   }
 
-  discardFromHand(amount) {
-    const run = this.state.run;
-    for (let index = 0; index < amount && run.hand.length > 0; index += 1) {
-      const discarded = run.hand.shift();
-      run.discard.push(discarded);
-      this.addRunLog('一页术法被血玉余响震落。', 'blood');
-    }
-  }
-
   endTurn() {
     const run = this.state.run;
-    if (!run || run.phase !== 'combat' || !run.enemy) return;
+    if (!run || run.activity !== 'combat' || !run.enemy) return;
     const intent = this.intent();
     if (intent.type === 'attack') {
-      const demonTax = Math.floor(run.demon / 3);
-      const incoming = intent.value + demonTax;
-      const damage = Math.max(0, incoming - run.block);
-      run.block = Math.max(0, run.block - incoming);
+      const damage = Math.max(0, intent.value - run.block);
+      run.block = Math.max(0, run.block - intent.value);
       run.hp -= damage;
       this.addRunLog(`${run.enemy.name}施展「${intent.text}」，你受到 ${damage} 点伤害。`, 'danger');
-      if (run.counter > 0 && run.enemy.hp > 0) {
-        this.damageEnemy(run.counter);
-        this.addRunLog(`山纹反照震回 ${run.counter} 点伤害。`, 'stone');
-      }
     } else if (intent.type === 'guard') {
       run.enemy.block += intent.value;
       this.addRunLog(`${run.enemy.name}施展「${intent.text}」，获得 ${intent.value} 点护体。`, 'danger');
     }
     if (run.hp <= 0) {
-      this.loseRun();
+      this.loseCombat();
       return;
     }
     if (run.enemy.hp <= 0) {
@@ -287,150 +419,54 @@ export class Game {
     run.enemy.currentIntent += 1;
     run.enemy.exposed = Math.max(0, run.enemy.exposed - 1);
     run.block = 0;
-    run.counter = 0;
     run.qi = run.maxQi;
     run.hand.splice(0).forEach((card) => run.discard.push(card));
-    this.drawToHand(5 + run.drawBonus);
-    this.addRunLog('你重新调息，真气回复，术法归手。');
+    this.drawToHand(4);
+    this.addRunLog('你重新调息，真气回复，神通归手。');
   }
 
   finishCombat() {
     const run = this.state.run;
-    const reward = run.enemy.reward;
-    run.loot.materials += reward.materials;
-    run.loot.merit += reward.merit;
-    this.addRunLog(`击败${run.enemy.name}，获得灵材 ${reward.materials}、门贡 ${reward.merit}。`, 'good');
+    if (!run || !run.enemy) return;
+    run.spirit += run.enemy.reward.spirit;
+    this.addRunLog(`击败${run.enemy.name}，获得灵石 ${run.enemy.reward.spirit}。`, 'good');
     run.enemy = null;
-    if (run.stage === 2) {
-      run.phase = 'complete';
-      this.addRunLog('赤月山魈伏地，外山的雾终于散开。', 'rare');
-      return;
-    }
-    run.rewardNext = run.stage === 0 ? 'route' : 'boss';
-    run.phase = 'reward';
-    run.rewardChoices = this.rollRewards();
+    this.advanceEvent();
   }
 
-  rollRewards() {
-    const count = 3 + this.state.profile.facilities.library;
-    const candidates = shuffle(REWARD_POOL, this.random);
-    return candidates.slice(0, count);
-  }
-
-  pickReward(cardId) {
+  loseCombat() {
     const run = this.state.run;
-    if (!run || run.phase !== 'reward' || !run.rewardChoices.includes(cardId)) return;
-    const nextId = `${cardId}-${run.deck.length + run.discoveries.length + 30}`;
-    const card = cardInstance(cardId, nextId);
-    run.discard.push(card);
-    run.deck.push(card);
-    run.discoveries.push(cardId);
-    this.addRunLog(`你将「${CARD_DEFS[cardId].name}」记入术法录。`, 'rare');
-    if (run.rewardNext === 'route') {
-      run.phase = 'route';
-      run.routeChoices = ['rest', 'event', 'elite'];
-      return;
-    }
-    this.startBoss();
-  }
-
-  pickRoute(type) {
-    const run = this.state.run;
-    if (!run || run.phase !== 'route' || !run.routeChoices.includes(type)) return;
-    run.stage = 1;
-    run.nodeType = type;
-    if (type === 'rest') {
-      const heal = 13 + this.state.profile.facilities.herbGarden * 6;
-      run.hp = clamp(run.hp + heal, 0, run.maxHp);
-      run.nodeName = '灵泉静室';
-      this.addRunLog(`你在灵泉旁调息，恢复 ${heal} 点气血。`, 'good');
-      this.startBoss();
-      return;
-    }
-    if (type === 'event') {
-      run.nodeName = EVENT.title;
-      run.phase = 'event';
-      run.currentEvent = EVENT;
-      this.addRunLog('山雨里有灯火，奇遇正在等你裁决。', 'rare');
-      return;
-    }
-    run.nodeName = '残碑幻境';
-    this.startCombat('stoneWarden');
-  }
-
-  pickEvent(id) {
-    const run = this.state.run;
-    if (!run || run.phase !== 'event') return;
-    if (id === 'meditate') {
-      run.focus += 2;
-      run.drawBonus = 1;
-      this.addRunLog('旧灯照见经脉，你带着两层凝神走向岭上。', 'good');
-    }
-    if (id === 'aid') {
-      run.hp = clamp(run.hp + 12, 0, run.maxHp);
-      run.bossWard += 5;
-      this.addRunLog('杂役收下药材，以一枚护身符为你送行。', 'good');
-    }
-    if (id === 'blood') {
-      const card = cardInstance('bloodFlash', `bloodFlash-event-${run.deck.length + 50}`);
-      run.deck.push(card);
-      run.discard.push(card);
-      run.discoveries.push('bloodFlash');
-      run.demon += 3;
-      this.addRunLog('血玉在掌心跳动，你得到术法，也背上心魔。', 'blood');
-    }
-    this.startBoss();
-  }
-
-  startBoss() {
-    const run = this.state.run;
-    run.stage = 2;
-    run.nodeType = 'boss';
-    run.nodeName = '黑风岭';
-    this.startCombat('redMoonApe');
-  }
-
-  loseRun() {
-    const run = this.state.run;
-    run.phase = 'defeat';
-    this.state.profile.records.defeats += 1;
-    this.addRunLog('你从崩裂的山道退回洞府，尚可再整行装。', 'danger');
-  }
-
-  claimRun() {
-    const run = this.state.run;
-    if (!run || run.phase !== 'complete') return;
-    const profile = this.state.profile;
-    profile.materials += run.loot.materials;
-    profile.merit += run.loot.merit;
-    run.discoveries.forEach((cardId) => {
-      if (profile.deck.length < 18) profile.deck.push(cardId);
-    });
-    profile.records.clears += 1;
-    this.addJournal(`你完成黑风岭历练，带回灵材 ${run.loot.materials}、门贡 ${run.loot.merit}。`);
-    if (run.discoveries.length) this.addJournal(`术法录新增：${run.discoveries.map((id) => CARD_DEFS[id].name).join('、')}。`);
-    this.state.view = 'hub';
-    this.state.run = null;
-    this.state.notice = '历练所得已归入洞府。';
+    if (!run || run.activity !== 'combat') return;
+    run.activity = 'event';
+    run.enemy = null;
+    run.hand.splice(0).forEach((card) => run.discard.push(card));
+    run.hp = 1;
+    run.block = 0;
+    run.challengeFailures += 1;
+    this.state.profile.records.challengeFailures += 1;
+    this.addRunLog('战斗事件失败，但这一世没有结束。可以回宗门整理后再次进入。', 'danger');
+    this.state.view = 'event';
+    this.state.notice = '战斗事件失败，当前历练仍然保留。';
     this.persist();
   }
 
-  dismissDefeat() {
+  endLife() {
     const run = this.state.run;
-    if (!run || run.phase !== 'defeat') return;
-    this.addJournal('黑风岭一役受挫。你回到洞府，重新整理术法与心绪。');
-    this.state.view = 'hub';
-    this.state.run = null;
-    this.state.notice = '山道仍在，下一次准备得更充分些。';
-    this.persist();
+    if (!run || run.activity !== 'sect' || this.state.view !== 'sect') return;
+    run.activity = 'lifeResult';
+    run.daoGain = run.expedition.completed ? 1 : 0;
+    this.state.view = 'lifeResult';
   }
 
-  abandonRun() {
-    if (this.state.view !== 'run') return;
-    this.addJournal('你主动结束了一次外山历练。');
-    this.state.view = 'hub';
-    this.state.run = null;
-    this.state.notice = '你从半途折返，洞府的灯还亮着。';
+  claimLife() {
+    const run = this.state.run;
+    if (!run || run.activity !== 'lifeResult') return;
+    this.state.profile.records.lifeEnds += 1;
+    if (run.expedition.completed) this.state.profile.records.expeditions += 1;
+    this.state.profile.daoPoints += run.daoGain;
     this.persist();
+    this.state.run = null;
+    this.state.view = 'entry';
+    this.state.notice = `第 ${run.lifeNumber} 世结束，道基获得 ${run.daoGain} 点。`;
   }
 }

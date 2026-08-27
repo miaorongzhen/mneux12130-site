@@ -25,8 +25,8 @@ app.addEventListener('click', (event) => {
   const control = event.target.closest('[data-action]');
   if (!control || control.disabled) return;
   event.preventDefault();
-  const { action, instanceId, id, cardId, type } = control.dataset;
-  game.dispatch(action, { instanceId, id, cardId, type });
+  const { action, instanceId, id, cardId, type, style, techniqueId, choiceId, target } = control.dataset;
+  game.dispatch(action, { instanceId, id, cardId, type, style, techniqueId, choiceId, target });
   update();
 });
 
