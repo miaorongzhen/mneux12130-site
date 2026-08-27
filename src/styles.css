@@ -18,7 +18,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { min-width: 1180px; margin: 0; background: var(--deep); color: var(--ink); }
+html, body { min-width: 0; margin: 0; background: var(--deep); color: var(--ink); }
 body { min-height: 100vh; }
 button { font: inherit; }
 button:not(:disabled) { cursor: pointer; }
@@ -123,4 +123,115 @@ h1, h2, h3, p { margin-top: 0; }
   .top-resources { gap: 9px; }
   .building-node { width: 215px; }
   .library-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  html, body { overflow-x: hidden; }
+  .game-shell { width: 100%; padding: 0 14px calc(32px + env(safe-area-inset-bottom)); }
+  .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 13px 10px; min-height: 0; padding-top: 13px; }
+  .brand { min-width: 0; gap: 9px; }
+  .brand-seal { width: 39px; height: 39px; font-size: 18px; }
+  .brand strong { font-size: 20px; letter-spacing: .04em; }
+  .brand small { max-width: 145px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+  .top-resources { align-items: center; gap: 8px; font-size: 9px; }
+  .top-resources b { margin-left: 3px; font-size: 15px; }
+  .main-nav-group { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; width: 100%; min-width: 0; margin-left: 0; padding-bottom: 3px; }
+  .main-nav { min-width: 0; min-height: 38px; padding: 8px 3px; font-size: 11px; }
+
+  .welcome-scene { min-height: 560px; margin: 0 -14px; }
+  .welcome-copy { width: auto; padding: 0 24px 48px; }
+  .welcome-copy h1 { font-size: 48px; letter-spacing: .04em; }
+  .welcome-copy p:not(.eyebrow) { font-size: 13px; line-height: 1.8; }
+  .primary-command span { padding: 12px 15px; font-size: 14px; }
+  .primary-command i { padding: 0 10px; font-size: 9px; }
+
+  .sect-scene { display: grid; grid-template-columns: 1fr; align-content: start; gap: 10px; min-height: 0; padding: 27px 0 20px; margin: 0 -14px; }
+  .sect-title { position: relative; top: auto; left: auto; width: auto; margin: 0 18px 12px; }
+  .sect-title h1 { font-size: 34px; }
+  .sect-title p:not(.eyebrow) { font-size: 11px; }
+  .sect-center-seal { position: relative; top: auto; left: auto; width: 57px; height: 57px; margin: 4px auto 12px; transform: rotate(45deg); font-size: 23px; }
+  .building-node, .building-node.center-building { position: relative; inset: auto; justify-self: stretch; width: auto; min-height: 79px; margin: 0 14px; padding: 11px; transform: none; }
+  .building-node:hover, .building-node.center-building:hover { transform: translateY(-2px); }
+  .building-node .building-mark { width: 38px; height: 38px; font-size: 17px; }
+  .building-node strong { font-size: 15px; }
+  .building-node small { font-size: 10px; }
+  .building-node.center-building { min-height: 91px; padding: 14px; }
+  .building-node.center-building .building-mark { width: 45px; height: 45px; font-size: 21px; }
+  .sect-lower { grid-template-columns: 1fr; gap: 18px; padding-top: 18px; }
+  .cultivator-brief { grid-template-columns: 55px minmax(0, 1fr); gap: 13px; padding: 16px; }
+  .brief-seal { width: 53px; height: 53px; font-size: 23px; }
+  .cultivator-brief h2 { font-size: 20px; }
+  .stat-inline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 15px; }
+  .resource-strip { grid-template-columns: repeat(2, 1fr); }
+  .resource-strip span:nth-child(2) { border-right: 0; }
+  .resource-strip span:nth-child(-n + 2) { border-bottom: 1px solid var(--line-soft); }
+  .expedition-entrance { align-items: stretch; flex-direction: column; gap: 15px; padding: 17px; }
+  .expedition-entrance .primary-command { align-self: flex-start; }
+
+  .subpage-header { align-items: start; flex-direction: column; gap: 14px; min-height: 0; padding: 28px 0 20px; }
+  .subpage-header h1 { font-size: 32px; }
+  .header-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; width: 100%; margin-bottom: 0; font-size: 10px; }
+  .header-stats span + span { padding-left: 0; border-left: 0; }
+  .interior-grid, .cave-layout, .forge-layout { grid-template-columns: 1fr; gap: 18px; padding-top: 18px; }
+  .content-band, .deck-manager { padding: 16px; }
+  .panel-heading { align-items: start; flex-direction: column; gap: 6px; }
+  .panel-heading h2 { font-size: 18px; }
+  .technique-row { grid-template-columns: 40px minmax(0, 1fr); gap: 10px; min-height: 0; padding: 10px; }
+  .technique-row > .small-command, .technique-row > em { grid-column: 2; justify-self: start; }
+  .technique-row strong { font-size: 14px; }
+  .library-card-grid { grid-template-columns: 1fr; }
+  .library-card { min-height: 0; }
+  .status-band { grid-template-columns: 1fr; gap: 13px; padding: 16px; }
+  .status-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 16px; }
+  .status-values b { font-size: 18px; }
+  .alchemy-row { grid-template-columns: 48px minmax(0, 1fr); gap: 11px; min-height: 0; padding: 12px; }
+  .alchemy-mark { width: 44px; height: 44px; font-size: 20px; }
+  .alchemy-row strong { font-size: 15px; }
+  .alchemy-row p { line-height: 1.55; }
+  .alchemy-progress { flex-wrap: wrap; gap: 6px 13px; }
+  .row-action { grid-column: 2; justify-items: start; }
+  .row-action > small { text-align: left; }
+  .rule-note { padding: 15px 16px; }
+  .blueprint-row, .weapon-row { grid-template-columns: 48px minmax(0, 1fr); gap: 11px; min-height: 0; padding: 11px; }
+  .blueprint-mark, .weapon-mark { width: 44px; height: 44px; font-size: 20px; }
+  .blueprint-row > .small-command, .blueprint-row > em, .weapon-row > .small-command, .weapon-row > em { grid-column: 2; justify-self: start; }
+  .owned-blueprint { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 12px 0; }
+  .owned-blueprint > .small-command, .owned-blueprint > em { grid-column: 1; justify-self: start; }
+
+  .expedition-page { padding-top: 18px; }
+  .expedition-map-strip { grid-template-columns: 1fr; }
+  .event-step { grid-template-columns: 39px minmax(0, 1fr); min-height: 58px; padding: 9px 12px; border-right: 0; border-bottom: 1px solid var(--line-soft); }
+  .event-step:last-child { border-bottom: 0; }
+  .expedition-detail { grid-template-columns: 57px minmax(0, 1fr); gap: 13px; margin-top: 18px; padding: 17px; }
+  .expedition-symbol, .event-emblem { width: 57px; height: 57px; font-size: 24px; }
+  .expedition-detail h2 { font-size: 21px; }
+  .expedition-detail > .primary-command { grid-column: 2; justify-self: start; }
+  .event-page { min-height: 0; padding: 30px 18px 28px; }
+  .event-page h2 { font-size: 27px; }
+  .event-text { font-size: 12px; line-height: 1.8; }
+  .event-choices { grid-template-columns: 1fr; }
+
+  .combat-context-bar { align-items: start; flex-direction: column; gap: 13px; min-height: 0; padding: 25px 0 17px; }
+  .combat-context-bar h1 { font-size: 30px; }
+  .combat-stage { padding-top: 10px; }
+  .battle-world { grid-template-columns: 1fr; gap: 23px; min-height: 0; padding: 20px 16px 25px; }
+  .enemy-unit, .player-unit { justify-self: stretch; max-width: none; }
+  .enemy-portrait, .player-portrait { width: 88px; height: 88px; }
+  .enemy-portrait span, .player-portrait span { font-size: 35px; }
+  .player-portrait span { font-size: 27px; }
+  .enemy-intent { top: -7px; left: 104px; min-width: 105px; }
+  .enemy-unit h2, .player-unit h2 { font-size: 19px; }
+  .battle-thread { grid-template-columns: auto minmax(35px, 1fr) auto; width: 100%; gap: 9px; }
+  .battle-thread i { width: auto; height: 1px; }
+  .battle-thread b { writing-mode: horizontal-tb; letter-spacing: .1em; }
+  .hand-zone { padding: 14px 10px 17px; }
+  .hand-heading { align-items: start; flex-direction: column; gap: 11px; }
+  .combat-actions { width: 100%; justify-content: space-between; }
+  .hand-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; }
+  .spell-card { width: 100%; min-height: 201px; padding: 8px; }
+  .spell-card:hover:not(:disabled) { transform: translateY(-4px); }
+  .spell-illustration { height: 58px; font-size: 33px; }
+  .spell-card > strong { font-size: 14px; }
+  .spell-card > p { font-size: 9px; }
+  .battle-log ul { display: grid; gap: 5px; }
 }
