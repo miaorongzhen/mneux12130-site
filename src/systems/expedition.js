@@ -11,7 +11,9 @@ function shuffle(items, random) {
 
 export function createRoute(expeditionId, random = Math.random) {
   const definition = EXPEDITIONS.find((entry) => entry.id === expeditionId) || EXPEDITIONS[0];
+  if (definition.orderedEvents) return { id: definition.id, routeSeed: Math.floor(random() * 1000000000), eventIds: [...definition.orderedEvents], eventIndex: 0, active: true, completed: false };
   const eventIds = shuffle(definition.eventPool, random).slice(0, definition.length);
+  if (definition.finalEvent) { eventIds.length = Math.min(eventIds.length, definition.length - 1); eventIds.push(definition.finalEvent); }
   return { id: definition.id, routeSeed: Math.floor(random() * 1000000000), eventIds, eventIndex: 0, active: true, completed: false };
 }
 

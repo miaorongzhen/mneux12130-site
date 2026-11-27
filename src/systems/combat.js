@@ -36,6 +36,9 @@ function weaponValue(weapon, component) {
 function startTurn(combat, cultivator, random, messages) {
   const stats = actualStats(cultivator);
   combat.qi = 3;
+  combat.turnPlays = 0;
+  combat.firstAttackUsed = false;
+  combat.firstBlockUsed = false;
   equippedWeapons(cultivator).forEach((weapon) => weapon.components.forEach((entry) => {
     const component = entry.componentId;
     if (component === 'blockOnTurn') {
@@ -72,6 +75,7 @@ export function createCombat(cultivator, enemy, kind = 'expedition', random = Ma
     : scaledEnemy(enemy, cultivator.realmIndex);
   const combat = {
     kind,
+    style: cultivator.combatStyle || 'balanced',
     hp: Math.min(stats.maxHp, cultivator.hp || stats.maxHp),
     maxHp: stats.maxHp,
     qi: 3,
@@ -112,29 +116,45 @@ export function playCard(combat, cultivator, instanceId, random = Math.random) {
   if (!definition || combat.qi < definition.cost) return { ok: false, reason: 'qi' };
   combat.qi -= definition.cost;
   combat.hand.splice(index, 1);
-  combat.discard.push(card);
+  // Resolve before discarding: a zero-cost draw card must not redraw itself.
   const messages = [`施展「${definition.name}」。`];
+  const firstAttack = !combat.firstAttackUsed;
+  const firstBlock = !combat.firstBlockUsed;
+  if (isAttack(definition)) combat.firstAttackUsed = true;
+  if (definition.effects.some(e=>e.type==='block')) combat.firstBlockUsed = true;
+  combat.turnPlays = (combat.turnPlays || 0) + 1;
   definition.effects.forEach((effect) => {
     if (effect.type === 'damage') {
       const damage = { value: Math.max(1, Math.floor(actualStats(cultivator).attack * effect.ratio)), piercing: Boolean(effect.piercing) };
       addWeaponAttackEffects(combat, cultivator, damage, damage.piercing);
+      if(combat.style==='sword'&&firstAttack)damage.value=Math.floor(damage.value*1.35);
+      if(combat.style==='ward')damage.value=Math.floor(damage.value*.85);
+      if(effect.blockRatio)damage.value+=Math.floor(combat.block*effect.blockRatio);
+      if(combat.enemy.exposed>0){damage.value=Math.floor(damage.value*1.3);combat.enemy.exposed-=1;messages.push('命中破绽：伤害提高30%，消耗1层。');}
       const blocked = damage.piercing ? 0 : Math.min(combat.enemy.block, damage.value);
-      combat.enemy.block = Math.max(0, combat.enemy.block - damage.value);
+      if(!damage.piercing)combat.enemy.block = Math.max(0, combat.enemy.block - damage.value);
       const dealt = Math.max(0, damage.value - blocked);
       combat.enemy.hp -= dealt;
       messages.push(`${combat.enemy.name}受到 ${dealt} 点伤害。`);
     }
     if (effect.type === 'block') {
       const bonus = cultivator.learnedTechniques.includes('ironBody') ? 2 : 0;
-      combat.block += Math.floor(actualStats(cultivator).defense * effect.ratio) + effect.flat + bonus;
+      let gain=Math.floor(actualStats(cultivator).defense*effect.ratio)+(effect.flat||0)+bonus;
+      if(combat.style==='sword')gain=Math.floor(gain*.75);
+      if(combat.style==='ward'&&firstBlock)gain+=5;
+      combat.block+=gain;
     }
     if (effect.type === 'heal') {
       const bonus = cultivator.learnedTechniques.includes('rejuvenation') ? 3 : 0;
-      combat.hp = clamp(combat.hp + Math.floor(actualStats(cultivator).maxHp * effect.ratio) + bonus, 0, combat.maxHp);
+      const gain=Math.floor((Math.floor(actualStats(cultivator).maxHp*effect.ratio)+bonus)*(combat.style==='flow'?.7:1));
+      combat.hp=clamp(combat.hp+gain,0,combat.maxHp);
     }
+    if(effect.type==='expose'){combat.enemy.exposed+=effect.amount;messages.push('施加破绽 '+effect.amount+' 层。');}
     if (effect.type === 'draw') draw(combat, effect.amount, random);
   });
+  combat.discard.push(card);
   combat.log.unshift(...messages);
+  if(combat.style==='flow'&&combat.turnPlays===3){combat.qi+=1;combat.log.unshift('周流：第三次施法返还1真气。');}
   return { ok: true, won: combat.enemy.hp <= 0, messages };
 }
 

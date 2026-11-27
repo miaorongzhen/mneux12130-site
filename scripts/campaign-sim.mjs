@@ -1,0 +1,8 @@
+import {installRouteCosts} from '../src/route-content.js';
+import {Game} from '../src/game.js';
+import {installCampaign,claimQuest,campaign} from '../src/campaign.js';
+import {SPELL_DEFS} from '../src/data.js';
+installCampaign(Game);installRouteCosts(Game);
+function fight(g){for(let i=0;i<150&&g.state.combat;i++){const b=g.state.combat;const cards=b.hand.filter(x=>SPELL_DEFS[x.spellId].cost<=b.qi);const card=cards.find(x=>x.spellId==='qiCirculation')||cards.find(x=>SPELL_DEFS[x.spellId].effects.some(e=>e.type==='damage'))||cards[0];if(card)g.playCard(card.id);else g.endTurn();}return !g.state.combat;}
+function route(g,id){g.startExpedition(id);for(let i=0;i<100&&g.state.expedition?.active;i++){const e=g.currentEvent();if(e.kind==='choice')g.resolveEvent((e.choices.find(x=>x.effect.heal)||e.choices[0]).id);else{g.enterEventCombat();fight(g);}}return !!g.state.expedition?.completed;}
+let success=0;for(let seed=1;seed<=20;seed++){let s=seed;const g=new Game({random:()=>((s=(s*1664525+1013904223)>>>0)/4294967296)});g.beginCultivation();g.learnTechnique('ironBody');claimQuest(g);route(g,'pineValley');claimQuest(g);g.craftPill('attackPill');const c=g.state.cultivator;g.moveCard(c.reserve.find(x=>x.spellId==='rootWard').id,'deck');claimQuest(g);for(let i=0;i<3&&!campaign(c).routes.ancientArray;i++)route(g,'ancientArray');claimQuest(g);for(let i=0;i<5&&c.realmProgress<100;i++)route(g,'pineValley');g.startBreakthrough();fight(g);claimQuest(g);if(c.realmIndex>=1){g.moveCard(c.reserve.find(x=>x.spellId==='rainSword')?.id,'deck');for(let i=0;i<3&&!campaign(c).routes.rainRidge;i++)route(g,'rainRidge');claimQuest(g);}if(campaign(c).claimed.length===6)success++;}console.log('Real-stat campaign completions: '+success+'/20');

@@ -21,6 +21,7 @@ export class Game {
 
   load() {
     const saved = loadSave(this.storage);
+    this.state.loadWarning = saved.loadWarning || '';
     if (saved.cultivator) {
       this.state.cultivator = normalizeCultivator(saved.cultivator);
       initializePillRecords(this.state.cultivator);
@@ -29,12 +30,16 @@ export class Game {
       if (this.state.combat) this.state.view = 'combat';
       else if (this.state.expedition?.active) this.state.view = 'expedition';
       else this.state.view = 'sect';
-      this.state.notice = '本地存档已恢复。';
+      this.state.notice = saved.loadWarning || '本地存档已恢复。';
     }
     return this.state;
   }
 
-  persist() { saveGame(this.storage, this.state); }
+  persist() {
+    const saved = saveGame(this.storage, this.state);
+    this.state.saveError = !saved;
+    return saved;
+  }
 
   dispatch(action, payload = {}) {
     const actions = {

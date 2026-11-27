@@ -1,2 +1,2 @@
 import { defineConfig } from '@playwright/test';
-export default defineConfig({testDir:'tests',timeout:90000,use:{baseURL:'http://127.0.0.1:4174',viewport:{width:1440,height:1000},launchOptions:{executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'}},workers:1});
+export default defineConfig({testDir:'tests',timeout:90000,use:{baseURL:'http://127.0.0.1:4175',viewport:{width:1440,height:1000},launchOptions:{executablePath:process.env.EDGE_EXECUTABLE||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'}},workers:1,webServer:[{command:'npm run dev -- --port 4175',url:'http://127.0.0.1:4175',reuseExistingServer:true},{command:'npm run build && npm run preview -- --port 4176',url:'http://127.0.0.1:4176',reuseExistingServer:true}]});

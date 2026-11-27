@@ -1,0 +1,13 @@
+import {test,expect} from '@playwright/test';
+import '../src/buildcraft-data.js';
+import '../src/campaign.js';
+import {createCultivator} from '../src/systems/cultivator.js';
+import {createCombat,playCard,endTurn} from '../src/systems/combat.js';
+const enemy={id:'dummy',name:'测试靶',hp:500,intents:[{type:'attack',value:1,text:'轻击'}]};
+test('零费抽牌不能在空牌堆时抽回自身',()=>{const {c,b}=fixture('flow',['qiCirculation']);b.drawPile=[];b.discard=[];playCard(b,c,'c0');expect(b.hand.length).toBe(0);expect(b.discard.length).toBe(1);});
+function fixture(style,ids){const c=createCultivator();c.combatStyle=style;c.learnedTechniques=[];const b=createCombat(c,enemy,'expedition',()=>.5);b.hand=ids.map((spellId,i)=>({id:'c'+i,spellId}));b.qi=20;return {c,b};}
+test('护体无flat字段仍是有限数值，穿透不削减护体',()=>{const {c,b}=fixture('balanced',['lightStep','piercingLight']);playCard(b,c,'c0');expect(b.block).toBe(4);b.enemy.block=30;const hp=b.enemy.hp;playCard(b,c,'c1');expect(b.enemy.block).toBe(30);expect(b.enemy.hp).toBeLessThan(hp);});
+test('锋行只有首击加成并牺牲防守，磐守首防增益',()=>{const {c,b}=fixture('sword',['basicStrike','basicStrike','bodyGuard']);playCard(b,c,'c0');expect(b.enemy.hp).toBe(482);playCard(b,c,'c1');expect(b.enemy.hp).toBe(468);playCard(b,c,'c2');expect(b.block).toBe(8);const ward=fixture('ward',['bodyGuard','bodyGuard']);playCard(ward.b,ward.c,'c0');expect(ward.b.block).toBe(16);playCard(ward.b,ward.c,'c1');expect(ward.b.block).toBe(27);});
+test('探隙后续攻击消耗破绽、返锋按当前护体结算',()=>{const {c,b}=fixture('balanced',['probeSword','basicStrike','counterBlade']);playCard(b,c,'c0');expect(b.enemy.exposed).toBe(2);const hp=b.enemy.hp;playCard(b,c,'c1');expect(hp-b.enemy.hp).toBe(18);expect(b.enemy.exposed).toBe(1);b.enemy.exposed=0;b.block=20;const hp2=b.enemy.hp;playCard(b,c,'c2');expect(hp2-b.enemy.hp).toBe(23);expect(b.block).toBe(20);});
+test('周流第三次施法仅返气一次，每回合重置',()=>{const {c,b}=fixture('flow',['bodyGuard','bodyGuard','bodyGuard','bodyGuard']);b.qi=5;playCard(b,c,'c0');playCard(b,c,'c1');playCard(b,c,'c2');expect(b.qi).toBe(3);playCard(b,c,'c3');expect(b.qi).toBe(2);endTurn(b,c);expect(b.turnPlays).toBe(0);expect(b.firstBlockUsed).toBeFalsy();});
+test('网页切换路数会持久化',async({page})=>{await page.goto('/');await page.locator('[data-world="begin"]').click();await page.locator('[data-world="building"][data-id="cave"]').first().click();await page.locator('.style-selector button').filter({hasText:'锋行'}).click();expect(await page.evaluate(()=>fanGu.state.cultivator.combatStyle)).toBe('sword');await page.reload();await page.locator('[data-world="building"][data-id="cave"]').first().click();await expect(page.locator('.style-selector button').filter({hasText:'锋行'})).toContainText('✓');});

@@ -1,0 +1,10 @@
+import {test,expect} from '@playwright/test';
+import {Game} from '../src/game.js';
+import {installCampaign,campaign} from '../src/campaign.js';
+import {installRouteCosts} from '../src/route-content.js';
+import {createRoute} from '../src/systems/expedition.js';
+import {objectives} from '../src/quest-objectives.js';
+installCampaign(Game);installRouteCosts(Game);
+test('两条路线拥有独立有序事件、守关者与整备点',()=>{expect(createRoute('ancientArray').eventIds).toEqual(['arrayEntrance','arraySentinelEvent','arrayBarrier','prepareCamp','gatekeeper']);expect(createRoute('rainRidge').eventIds).toEqual(['rainFerry','rainCraneEvent','rainShrine','rainShelter','rainDuel']);});
+test('不足费用不推进，有费用扣除一次，免费选项可继续',()=>{const g=new Game();g.beginCultivation();campaign(g.state.cultivator).claimed.push('firstJourney');g.startExpedition('ancientArray');g.state.expedition.eventIndex=2;const c=g.state.cultivator;c.resources.spirit=0;g.resolveEvent('pay');expect(g.state.expedition.eventIndex).toBe(2);c.resources.spirit=6;const ore=c.resources.ore;g.resolveEvent('pay');expect(c.resources.spirit).toBe(0);expect(c.resources.ore).toBe(ore+4);expect(g.state.expedition.eventIndex).toBe(3);g.resolveEvent('pay');expect(c.resources.ore).toBe(ore+4);g.state.expedition.eventIndex=2;g.resolveEvent('dismantle');expect(g.state.expedition.eventIndex).toBe(3);});
+test('炼养任务显示两个独立准备条件',()=>{const g=new Game();g.beginCultivation();const c=g.state.cultivator;expect(objectives('prepare',c).map(x=>x[1])).toEqual([false,false]);g.craftPill('attackPill');expect(objectives('prepare',c).map(x=>x[1])).toEqual([true,false]);});
