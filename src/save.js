@@ -42,7 +42,7 @@ export function saveGame(storage, state) {
       try { decode(previous); storage.setItem(BACKUP_KEY, previous); }
       catch { if (!storage.getItem(RECOVERY_KEY)) storage.setItem(RECOVERY_KEY, previous); }
     }
-    storage.setItem(SAVE_KEY, JSON.stringify({ saveVersion: SAVE_VERSION, cultivator: state.cultivator, expedition: state.expedition, combat: state.combat }));
+    storage.setItem(SAVE_KEY, JSON.stringify({ saveVersion: SAVE_VERSION, cultivator: state.cultivator, expedition: state.expedition, combat: state.combat, battleResult: state.battleResult || null }));
     return true;
   } catch { return false; }
 }

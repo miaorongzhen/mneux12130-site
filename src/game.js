@@ -21,6 +21,7 @@ export class Game {
 
   load() {
     const saved = loadSave(this.storage);
+    this.state.battleResult = saved.battleResult || null;
     this.state.loadWarning = saved.loadWarning || '';
     if (saved.cultivator) {
       this.state.cultivator = normalizeCultivator(saved.cultivator);

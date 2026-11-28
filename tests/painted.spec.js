@@ -1,0 +1,4 @@
+import {test,expect} from '@playwright/test';
+import {paintedWalkable,toWorld,PAINTED_PLACES} from '../src/painted-sect.js';
+test('手绘场景的门前点可行走，池塘和悬崖不可通行',()=>{for(const p of PAINTED_PLACES){const w=toWorld(p[3],p[4]);expect(paintedWalkable(w.x,w.z),p[0]).toBeTruthy();}expect(paintedWalkable(...Object.values(toWorld(.7,.84)))).toBeFalsy();});
+test('手绘宗门图片加载并可往返历练',async({page})=>{const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await page.locator('[data-world="begin"]').click();await page.waitForTimeout(600);await page.screenshot({path:'tests/painted-sect.png'});await page.locator('[data-world="valley"]').first().click();await page.once('dialog',d=>d.accept());await page.locator('[data-world="sect"]').first().click();await expect(page.locator('.location h1')).toContainText('云深');expect(errors).toEqual([]);});

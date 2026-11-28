@@ -1,0 +1,7 @@
+import {test,expect} from '@playwright/test';
+import {Game} from '../src/game.js';
+import {installBattleResults} from '../src/battle-results.js';
+import {SAVE_KEY} from '../src/data.js';
+installBattleResults(Game);
+test('结算持久化，重复完成不重复奖励',()=>{const values=new Map(),storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)};const g=new Game({storage});g.beginCultivation();g.state.cultivator.realmProgress=100;g.startBreakthrough();g.finishCombat();expect(g.state.battleResult.won).toBeTruthy();expect(g.state.cultivator.realmIndex).toBe(1);g.finishCombat();expect(g.state.cultivator.realmIndex).toBe(1);const next=new Game({storage});next.load();expect(next.state.battleResult.after.realm).toBe(1);});
+test('网页结算刷新仍显示，确认后返回洞府',async({page})=>{let raw;const storage={getItem:()=>raw||null,setItem:(_,v)=>{raw=v;}};const g=new Game({storage});g.beginCultivation();g.state.cultivator.realmProgress=100;g.startBreakthrough();g.finishCombat();await page.addInitScript(({key,value})=>localStorage.setItem(key,value),{key:SAVE_KEY,value:raw});await page.goto('/');await expect(page.locator('.battle-result')).toContainText('破境成功');await page.screenshot({path:'tests/battle-result.png'});await page.reload();await expect(page.locator('.battle-result')).toBeVisible();await page.locator('[data-result-continue]').click();await expect(page.locator('.cave-layout')).toBeVisible();expect(await page.evaluate(()=>fanGu.state.battleResult)).toBeNull();});
