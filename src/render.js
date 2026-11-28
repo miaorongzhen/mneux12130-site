@@ -57,6 +57,7 @@ function techniqueRow(state, id) {
 }
 
 function librarySpell(state, id) {
+  if(['stillMountain','springRain','partingBlade','cloudReturn','rootWard','rainSword'].includes(id))return '';
   const { cultivator } = state; const definition = SPELL_DEFS[id]; const known = cultivator.learnedSpells.includes(id); const canLearn = cultivator.realmIndex >= definition.minRealm && cultivator.resources.spirit >= (definition.minRealm ? 12 : 3);
   return `<article class="library-card ${definition.school} ${known ? 'known' : ''}"><div class="library-card-top"><span>${SCHOOL_META[definition.school].label}</span><b>${definition.mark}</b></div><h3>${definition.name}</h3><p>${definition.desc}</p><small>${definition.source} · ${definition.cost} 灵力</small>${known ? '<em>已掌握</em>' : button('learn-spell', canLearn ? '学习神通' : '条件不足', `data-spell-id="${id}"`, 'small-command')}</article>`;
 }

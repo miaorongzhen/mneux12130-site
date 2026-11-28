@@ -1,3 +1,5 @@
+import {installMentorship,installGuidance} from './mentorship.js';
+import './mentorship.css';
 import {bondsView,bondAction,dialogue} from './companions.js';
 import {installDiscoveries,discover,discoveriesView} from './discoveries.js';
 import {installSound} from './sound.js';
@@ -47,6 +49,9 @@ const hud=document.querySelector('#hud'),overlay=document.querySelector('#overla
 installBattleFeedback(overlay,game);
 installCombatControls(overlay,game);
 installBuildcraft(overlay,game);
+installMentorship(overlay,game);
+installGuidance(hud,game,showCampaign,openBuilding);
+overlay.addEventListener('game-refresh',()=>update());
 let panel=false,forestKey='',lastPrompt='',welcome=!game.state.cultivator;
 installSound(storage);
 installDiscoveries(World,game);

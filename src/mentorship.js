@@ -1,0 +1,24 @@
+import {SPELL_DEFS} from './data.js';
+import './buildcraft-data.js';
+import {currentQuest} from './campaign.js';
+import {canBreakthrough} from './systems/realm.js';
+export function installGuidance(hud,game,showCampaign,openBuilding){
+ let chosenName='';
+ function refresh(){
+  const c=game.state.cultivator;
+  if(!c){const begin=hud.querySelector('[data-world="begin"]');if(begin&&!hud.querySelector('#character-name')){const label=document.createElement('label');label.className='character-name';label.textContent='你的道号';const input=document.createElement('input');input.id='character-name';input.maxLength=20;input.placeholder='问道弟子';input.autocomplete='off';label.append(input);begin.before(label);}return;}
+  if(game.state.expedition?.active||hud.querySelector('.next-step'))return;
+  const step=nextStep(c),button=document.createElement('button'),title=document.createElement('strong'),text=document.createElement('small');button.className='next-step';title.textContent=step.title+' →';text.textContent=step.text;button.append(title,text);button.onclick=()=>step.target==='campaign'?showCampaign():openBuilding(step.target);hud.append(button);
+ }
+ hud.addEventListener('click',e=>{if(e.target.closest('[data-world="begin"]')){chosenName=hud.querySelector('#character-name')?.value.trim().slice(0,20)||'';setTimeout(()=>{if(chosenName&&game.state.cultivator){game.state.cultivator.name=chosenName;game.persist();game.state.notice='道号已记入宗门名册。';hud.querySelector('.player-name')?.firstChild?.replaceWith(document.createTextNode(chosenName));}});}},true);
+ new MutationObserver(refresh).observe(hud,{childList:true});refresh();
+}
+export const PRESETS={
+ balanced:{name:'行山稳修',text:'攻击、护体与恢复兼备，适合初次下山。',cards:['basicStrike','basicStrike','bodyGuard','rootWard','meditate','qiCirculation','lightStep']},
+ sword:{name:'探隙剑修',text:'先用探隙剑施加破绽，再用高伤神通；锋行路数把首次攻击留给重击。',cards:['probeSword','heavyStrike','basicStrike','lightStep','bodyGuard','meditate','qiCirculation']},
+ ward:{name:'返锋护修',text:'先获得护体，再用返锋式把护体转为伤害。磐守提高首次护体，直接攻击会降低。',cards:['bodyGuard','bodyGuard','rootWard','counterBlade','basicStrike','meditate','qiCirculation']},
+ flow:{name:'周流连修',text:'低费过牌，第三次施法返还真气。恢复效果降低，记得用护体减少受伤。',cards:['qiCirculation','lightStep','probeSword','basicStrike','bodyGuard','meditate','rainSword']}
+};
+export function applyPreset(game,id){const c=game.state.cultivator,def=PRESETS[id];if(!c||!def||game.state.combat||game.state.expedition?.active||game.state.battleResult)return false;const pool=[...c.deck,...c.reserve],picked=[];for(const spell of def.cards){const index=pool.findIndex(x=>x.spellId===spell);if(index>=0)picked.push(pool.splice(index,1)[0]);}if(picked.length<4){game.state.notice='已拥有的神通不足四张，请先去藏经阁学习预设中缺少的神通。';return false;}c.deck=picked;c.reserve=pool;c.combatStyle=id;game.state.notice='已配置「'+def.name+'」，只使用已有神通。';game.persist();return true;}
+export function nextStep(c){const q=currentQuest(c);if(q?.check(c))return {title:'向宗门复命',text:q.title+'的目标已经达成。打开行记领取奖励，解锁后续旅程。',target:'campaign'};if(canBreakthrough(c))return {title:'修为圆满，准备渡劫',text:'先炼丹、恢复气血并检查牌组，再到洞府发起突破。',target:'cave'};if(q?.id==='enroll')return {title:'先学一门护身功法',text:'打开藏经阁，学习金身篇或锋芒篇；随后到行记复命领取青藤护元。',target:'library'};if(q?.id==='prepare')return {title:'丹药与牌组都要准备',text:'炼丹阁炼制并服用丹药；洞府把青藤护元带入牌组。',target:'alchemy'};return {title:q?.title||'山河自在，故人仍在',text:q?.text||'重游旧地，寻找拾遗，完成故人的托付，试试新的功法搭配。',target:'campaign'};}
+export function installMentorship(overlay,game){function refresh(){const c=game.state.cultivator;if(!c||overlay.hidden||game.state.view!=='cave'||overlay.querySelector('.preset-panel'))return;const section=document.createElement('section');section.className='preset-panel';const h=document.createElement('h2');h.textContent='功法搭配 · 修行范本';section.append(h);const intro=document.createElement('p');intro.textContent='预设只调整已拥有的牌，不购买或生成神通。缺少的牌会跳过，其余牌收回收藏；可继续手动调整。';section.append(intro);for(const[id,def]of Object.entries(PRESETS)){const row=document.createElement('article'),title=document.createElement('h3'),text=document.createElement('p'),missing=document.createElement('small'),button=document.createElement('button');title.textContent=def.name;text.textContent=def.text;const counts={};for(const x of [...c.deck,...c.reserve])counts[x.spellId]=(counts[x.spellId]||0)+1;const absent=[];for(const x of def.cards){if(counts[x])counts[x]--;else absent.push(SPELL_DEFS[x].name);}missing.textContent=absent.length?'尚缺：'+absent.join('、'):'所需神通齐备';button.textContent='使用已有神通配置';button.disabled=!!game.state.expedition?.active||!!game.state.combat;button.onclick=()=>{if(applyPreset(game,id)){game.state.view='cave';overlay.dispatchEvent(new CustomEvent('game-refresh'));}};row.append(title,text,missing,button);section.append(row);}overlay.querySelector('.cave-layout')?.before(section);}new MutationObserver(r=>{if(r.some(x=>x.target===overlay))refresh();}).observe(overlay,{childList:true});}

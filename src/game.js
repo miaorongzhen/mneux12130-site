@@ -230,6 +230,7 @@ export class Game {
   }
 
   learnSpell(spellId) {
+    if(['stillMountain','springRain','partingBlade','cloudReturn','rootWard','rainSword'].includes(spellId)){this.state.notice='这门神通须通过宗门行记或故人托付获得。';return;}
     const cultivator = this.state.cultivator;
     const definition = SPELL_DEFS[spellId];
     if (!cultivator || !definition || cultivator.learnedSpells.includes(spellId)) return;
