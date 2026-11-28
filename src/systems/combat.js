@@ -101,6 +101,8 @@ function isAttack(definition) {
   return definition.effects.some((effect) => effect.type === 'damage');
 }
 
+function awaken(combat){if(combat.enemy.id==='skyAltarBoss'&&!combat.enemy.awakened&&combat.enemy.hp>0&&combat.enemy.hp<=combat.enemy.maxHp/2){combat.enemy.awakened=true;combat.enemy.intents=combat.enemy.intents.map(i=>i.type==='attack'?{...i,value:i.value+4}:i);combat.log.unshift('阵心失序：守山人进入第二阶段，后续攻击提高4点。');}}
+
 function addWeaponAttackEffects(combat, cultivator, damage, piercing) {
   const weapons = equippedWeapons(cultivator);
   weapons.forEach((weapon) => weapon.components.forEach((entry) => {
@@ -159,11 +161,12 @@ export function playCard(combat, cultivator, instanceId, random = Math.random) {
   combat.discard.push(card);
   combat.log.unshift(...messages);
   if(combat.style==='flow'&&combat.turnPlays===3){combat.qi+=1;combat.log.unshift('周流：第三次施法返还1真气。');}
+  awaken(combat);
   return { ok: true, won: combat.enemy.hp <= 0, messages };
 }
 
 export function endTurn(combat, cultivator, random = Math.random) {
-  if(combat.enemy.id==='skyAltarBoss'&&!combat.enemy.awakened&&combat.enemy.hp<=combat.enemy.maxHp/2){combat.enemy.awakened=true;combat.enemy.intents=combat.enemy.intents.map(i=>i.type==='attack'?{...i,value:i.value+4}:i);combat.log.unshift('阵心失序：守山人进入第二阶段，后续攻击提高4点。');}
+  awaken(combat);
   const intent = combat.enemy.intents[combat.enemy.currentIntent % combat.enemy.intents.length];
   const messages = [];
   if (intent.type === 'attack') {
