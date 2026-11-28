@@ -10,6 +10,9 @@ const chapters=[
 ];
 for(const [id,title,unlockQuest,minRealm,name,hp,attack,t1,s1,t2,s2]of chapters){
  ENEMIES[id+'Boss']={id:id+'Boss',name,title:title+' · 灵脉之争',mark:'劫',hp,attack,reward:{spirit:32,cultivation:48,materials:{herb:4,ore:4,root:4}},intents:[{type:'attack',value:attack,text:'试探灵息'},{type:'guard',value:18,text:'收势凝元'},{type:'attack',value:attack+12,text:'灵潮倾落'}]};
+ if(id==='emberHollow')ENEMIES[id+'Boss'].intents=[{type:'attack',value:16,text:'炉火扑面'},{type:'guard',value:10,text:'余烬收拢'},{type:'attack',value:32,text:'地火喷涌'}];
+ if(id==='mirrorPeak')ENEMIES[id+'Boss'].intents=[{type:'guard',value:24,text:'冰镜映身'},{type:'attack',value:25,text:'照心一剑'},{type:'attack',value:18,text:'残影追击'}];
+ if(id==='skyAltar')ENEMIES[id+'Boss'].intents=[{type:'attack',value:18,text:'守山旧誓'},{type:'guard',value:20,text:'聚拢灵脉'},{type:'attack',value:36,text:'百年灵潮'}];
  const scene=(key,label,text)=>{TRIAL_EVENTS[key]={id:key,title:label,text,mark:'缘',kind:'choice',choices:[{id:'insight',label:'驻足参悟',text:'获得30修为与8灵石。',effect:{cultivation:30,spirit:8}},{id:'aid',label:'疏通支脉，救助生灵',text:'恢复全部气血，获得灵草4、灵根3。',effect:{heal:true,materials:{herb:4,root:3}}}]};};
  scene(id+'Entrance',t1,s1);scene(id+'Truth',t2,s2);scene(id+'Return','归途有灯','你收起完整的灵脉拓印。山路尽头，仍有人点灯等你归来。答案还未明了，但你已不再独行。');
  TRIAL_EVENTS[id+'Battle']={id:id+'Battle',title:name,mark:'战',kind:'combat',enemy:id+'Boss',text:'对手先试探、再凝元，第三式最为猛烈。利用防守回合恢复与过牌，留出护体迎接灵潮。'};
@@ -23,7 +26,7 @@ QUESTS.push(
  {id:'homecoming',title:'终 · 归山',text:'完成归云阵心，回到宗门，决定灵脉的归宿。',hint:'归云阵心 → 选择结局',check:c=>!!c.chronicle?.ending,reward:{spirit:60,herb:10,ore:10,root:10}}
 );
 export const ENDINGS={share:{title:'万家灯火',text:'你拆去抽取灵脉的主阵，重建连接村落与宗门的支脉。云山宗失去独占灵气的优势，却迎来愿意主动留下的人。沈苓在山门外开起药庐，陆衡教孩子们辨认星辰。你仍在修行，也终于知道为何修行。'},guard:{title:'长明守山',text:'你将金丹灵息接入阵心，代替山下灵脉承担护山之力。宗门与村庄都得以安宁，你则成为新一代守山人。陆衡每月带来山下的消息，沈苓送来四季不同的药茶。长生从此有了具体的重量。'}};
-export function chronicle(c){return c.chronicle??={day:1,relations:{elder:0,healer:0,swordsman:0},ending:null};}
+export function chronicle(c){if(!c.chronicle||typeof c.chronicle!=='object'||Array.isArray(c.chronicle))c.chronicle={};const p=c.chronicle;const count=v=>Math.max(0,Math.min(1000000,Math.floor(Number(v)||0)));p.day=Math.max(1,count(p.day));if(!p.relations||typeof p.relations!=='object'||Array.isArray(p.relations))p.relations={};for(const id of ['elder','healer','swordsman'])p.relations[id]=count(p.relations[id]);if(!['share','guard'].includes(p.ending))p.ending=null;return p;}
 export function chooseEnding(game,id){const c=game.state.cultivator,p=chronicle(c);if(!ENDINGS[id]||!campaign(c).routes.skyAltar||p.ending||game.state.combat||game.state.expedition?.active)return false;p.ending=id;game.state.notice=ENDINGS[id].title+' · 第一部已完成，可继续游历。';game.persist();return true;}
 export const PEOPLE={elder:{name:'顾长老',role:'宗门执教',line:'修为是走过的路，不会替你选择方向。',gift:{spirit:3}},healer:{name:'沈苓',role:'山下药师',line:'山上多一位仙人，但愿山下少一个病人。',gift:{herb:2}},swordsman:{name:'陆衡',role:'守山师兄',line:'你若找到另一条路，就带我看看。',gift:{ore:2}}};
 export function spendDay(game,action,id){const c=game.state.cultivator;if(!c||game.state.combat||game.state.expedition?.active||game.state.battleResult)return false;const p=chronicle(c);if(action==='rest'){c.hp=actualStats(c).maxHp;addRealmProgress(c,12);game.state.notice='静修一日，恢复气血，获得12修为。';}else if(action==='talk'&&PEOPLE[id]){const n=PEOPLE[id];p.relations[id]=(p.relations[id]||0)+1;for(const [k,v]of Object.entries(n.gift))c.resources[k]+=v;game.state.notice=n.name+'：'+n.line;}else return false;p.day++;game.persist();return true;}

@@ -39,6 +39,8 @@ function startTurn(combat, cultivator, random, messages) {
   combat.turnPlays = 0;
   combat.firstAttackUsed = false;
   combat.firstBlockUsed = false;
+  if(combat.companion==='elder'){combat.block+=3;messages.push('顾长老的护身书：护体 +3。');}
+  if(combat.companion==='healer'){combat.hp=Math.min(combat.maxHp,combat.hp+3);messages.push('沈苓的药囊：恢复3气血。');}
   equippedWeapons(cultivator).forEach((weapon) => weapon.components.forEach((entry) => {
     const component = entry.componentId;
     if (component === 'blockOnTurn') {
@@ -75,6 +77,7 @@ export function createCombat(cultivator, enemy, kind = 'expedition', random = Ma
     : scaledEnemy(enemy, cultivator.realmIndex);
   const combat = {
     kind,
+    companion: cultivator.chronicle?.completedBonds?.includes(cultivator.chronicle?.companion)?cultivator.chronicle.companion:null,
     style: cultivator.combatStyle || 'balanced',
     hp: Math.min(stats.maxHp, cultivator.hp || stats.maxHp),
     maxHp: stats.maxHp,
@@ -88,6 +91,7 @@ export function createCombat(cultivator, enemy, kind = 'expedition', random = Ma
     log: []
   };
   const messages = [];
+  if(combat.companion==='swordsman'){combat.enemy.exposed+=2;messages.push('陆衡的剑穗：敌方破绽 +2。');}
   startTurn(combat, cultivator, random, messages);
   combat.log.push(...messages);
   return combat;
@@ -159,6 +163,7 @@ export function playCard(combat, cultivator, instanceId, random = Math.random) {
 }
 
 export function endTurn(combat, cultivator, random = Math.random) {
+  if(combat.enemy.id==='skyAltarBoss'&&!combat.enemy.awakened&&combat.enemy.hp<=combat.enemy.maxHp/2){combat.enemy.awakened=true;combat.enemy.intents=combat.enemy.intents.map(i=>i.type==='attack'?{...i,value:i.value+4}:i);combat.log.unshift('阵心失序：守山人进入第二阶段，后续攻击提高4点。');}
   const intent = combat.enemy.intents[combat.enemy.currentIntent % combat.enemy.intents.length];
   const messages = [];
   if (intent.type === 'attack') {
