@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {GENERATED_REGIONS,regionPoint} from './generated-regions.js';
 import {addRealmProgress} from './systems/realm.js';
 export const DISCOVERIES={
  pineValley:{name:'松下旧笺',mark:'笺',x:2,z:7,text:'一张被松脂封住的旧笺：“下山三年，见人间苦乐；归来一日，才知所修何道。”落款是年轻时的顾长老。',reward:{spirit:6,root:2}},
@@ -12,6 +13,6 @@ export function discover(game){const route=game.state.expedition,c=game.state.cu
 export function discoveriesView(c){const ids=Object.keys(c.discoveries||{}).filter(id=>c.discoveries[id]&&DISCOVERIES[id]);return '<section class="bonds"><p class="overline">山河拾遗 · '+ids.length+' / 6</p><h2>路旁也有故事</h2><p>历练地图中可寻找支路上的金色标记。每处发现仅奖励一次，文字会永久保留在这里。</p>'+ids.map(id=>'<details><summary>'+DISCOVERIES[id].name+'</summary><p>'+DISCOVERIES[id].text+'</p></details>').join('')+'</section>';}
 export function installDiscoveries(World,game){const build=World.prototype.buildForest;World.prototype.buildForest=function(route,events){build.call(this,route,events);const d=DISCOVERIES[route.id];if(!d||game.state.cultivator?.discoveries?.[route.id])return;
   // The painted valley follows a tight walkable spline: place its clue at an existing event clearing.
-  const x=route.id==='pineValley'?-3.6:d.x,z=route.id==='pineValley'?6.12:d.z;
-  const ring=new T.Mesh(new T.RingGeometry(.65,.8,40),new T.MeshBasicMaterial({color:0xe6cb78,transparent:true,opacity:.8}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.09,z);this.land.add(ring);this.label('discovery',d.name,'山河拾遗 · 点击探查',x,.3,z);
+  const clue=GENERATED_REGIONS[route.id]?.points?.[0],p=clue?regionPoint(route.id,...clue):null;const x=p?p.x:route.id==='pineValley'?-3.6:d.x,z=p?p.z:route.id==='pineValley'?6.12:d.z;
+  const ring=new T.Mesh(new T.RingGeometry(.65,.8,40),new T.MeshBasicMaterial({color:0xe6cb78,transparent:true,opacity:.8}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.09,z);this.land.add(ring);this.label('discovery',d.name,'山河拾遗 · 点击探查',x,.3,z);if(clue)this.anchors.at(-1).el.style.marginTop='68px';
  };}
